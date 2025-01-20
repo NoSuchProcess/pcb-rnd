@@ -100,6 +100,13 @@ static void set_attr(library_param_ctx_t *ctx, int pidx, char *val)
 			return;
 	}
 	rnd_gui->attr_dlg_set_value(ctx->pdlg_hid_ctx, ctx->pwid[pidx], &hv);
+
+	/* when an optional attribute is filled in from the example, mark it changed
+	   as if the user had edited it so that it gets included in the output;
+	   without this non-empty parameters after the first optional would not
+	   end up in the generated command line, e.g. bedrock-rnd's plcc-rfp's PRPL */
+	if (pidx >= ctx->first_optional)
+		a->changed = 1;
 }
 
 static void library_param_cb(void *hid_ctx, void *caller_data, rnd_hid_attribute_t *attr_inp);
