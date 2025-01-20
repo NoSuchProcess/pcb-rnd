@@ -12,4 +12,5 @@ typedef struct {
 	int num_params, first_optional;
 	gds_t descr;
 	library_ctx_t *lib_ctx;
+	char *def_unit;
 } library_param_ctx_t;

@@ -93,7 +93,7 @@ static void set_attr(library_param_ctx_t *ctx, int pidx, char *val)
 			break;
 		case RND_HATT_COORD:
 		case RND_HATT_END: /* compound widget for the spinbox! */
-			hv.crd = rnd_get_value_ex(val, NULL, NULL, NULL, "mil", NULL);
+			hv.crd = rnd_get_value_ex(val, NULL, NULL, NULL, ctx->def_unit, NULL);
 			break;
 		default:
 			assert(!"set_attr() can't set non-data field!\n");
@@ -197,6 +197,8 @@ static int library_param_build(library_param_ctx_t *ctx, library_ent_t *l, FILE 
 	free(ctx->example);
 	ctx->example = NULL;
 	ctx->num_params = 0;
+	free(ctx->def_unit);
+	ctx->def_unit = rnd_strdup("mil");
 
 	vtp0_init(&curr_enum);
 	vtp0_append(&curr_enum, rnd_strdup(""));
@@ -257,7 +259,7 @@ static int library_param_build(library_param_ctx_t *ctx, library_ent_t *l, FILE 
 			help = rnd_strdup(arg == NULL ? "" : arg);
 			curr_type = RND_HATT_STRING; /* assume string until a dim or enum overrides that */
 		}
-		else if (strncmp(cmd, "default:", 6) == 0) {
+		else if (strncmp(cmd, "default:", 8) == 0) {
 			free(help_def);
 			if (arg == NULL)
 				arg = "";
@@ -285,6 +287,12 @@ static int library_param_build(library_param_ctx_t *ctx, library_ent_t *l, FILE 
 			else
 				evl = rnd_strdup(col);
 			vtp0_append(&curr_enum, evl);
+		}
+		else if (strcmp(cmd, "default_unit") == 0) {
+			free(ctx->def_unit);
+			if (arg == NULL)
+				arg = "mil";
+			ctx->def_unit = rnd_strdup(arg);
 		}
 	}
 	append();
