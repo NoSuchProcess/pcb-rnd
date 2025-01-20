@@ -461,7 +461,7 @@ static void load_params(library_param_ctx_t *ctx, char *user_params)
 
 		e = htsi_getentry(&ctx->param_names, key);
 		if (e == NULL) {
-			rnd_message(RND_MSG_ERROR, "Unknown parameter %s - ignoring value %s", key, val);
+			rnd_message(RND_MSG_ERROR, "Unknown parameter %s - ignoring value %s\n", key, val);
 			continue;
 		}
 		pidx = e->value;
