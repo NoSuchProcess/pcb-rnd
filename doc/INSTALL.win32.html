@@ -15,8 +15,8 @@ time in compiling windows releases.
 
 <h2> 1. download the binary pack and install </h2>
 
-<p>Download a -win32.zip from the
-<a href="http://repo.hu/projects/pcb-rnd/releases-bin/">binary releases</a> page
+<p>Download the whole-ringdove .zip from the
+<a href="http://repo.hu/projects/ringdove/releases-bin/stable-win32">Rngidove EDA binary releases</a> directory.
 
 
 <p>Unpack the zip anywhere, and run pcb-rnd from bin:
@@ -66,7 +66,7 @@ a normal windows application:
       please try it on Linux.
 </ul>
 
-<p>These limitations are specific some special cases and oddities in windows:
+<p>Special cases and oddities in windows:
 <ul>
 	<li> Maximized a window seems to be a special case: pcb-rnd will not get
 	     the window change size event and will not be able to save window geometry.
@@ -76,7 +76,7 @@ a normal windows application:
 	     from windows. Workaround: resize the window manually to big.
 </ul>
 
-<h2 id="icon">3. Optinal: how to create a desktop icon</h2>
+<h2 id="icon">3. Optional: how to create a desktop icon</h2>
 	<p>
 	The above installation process doesn't create a desktop icon so you'll
 	need to start pcb-rnd from a cmd every time. In case you'd prefer a desktop
@@ -96,7 +96,7 @@ a normal windows application:
 	<p>
 	Explanation of each command:
 	<p>
-	<b>C:\Windows\System32\cmd.exe /k </b> starts the shell (cmd.exe); the
+	<b>C:\Windows\System32\cmd.exe /k</b> starts the shell (cmd.exe); the
 	/k keeps this window open (for information /c will close it but that's not
 	recommended since some vital error messages may be printed there).
 	<p>
@@ -122,7 +122,7 @@ a normal windows application:
 
 <h2>4. Cross compilation from Linux to win32</h2>
 
-<b>(developers may need this, if you are an user, it is safe to skip.)</b>
+<b>(developers may need this, if you are a user, it is safe to skip.)</b>
 
 <p>There is an svn repo that hosts all the sources for the dependencies. From
 this, the binary DLLs can be compiled (this step may need some manual
