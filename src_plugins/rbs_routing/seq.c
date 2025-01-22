@@ -32,7 +32,9 @@ int rbsr_seq_begin_at(rbsr_seq_t *rbsq, pcb_board_t *pcb, rnd_layer_id_t lid, rn
 {
 	grbs_point_t *start;
 
-	rbsr_map_pcb(&rbsq->map, pcb, lid);
+	if (rbsr_map_pcb(&rbsq->map, pcb, lid) != 0)
+		return -1;
+
 	rbsr_map_debug_draw(&rbsq->map, "rbsq1.svg");
 	rbsr_map_debug_dump(&rbsq->map, "rbsq1.dump");
 
