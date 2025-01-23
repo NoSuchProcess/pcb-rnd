@@ -2,8 +2,8 @@
  *                            COPYRIGHT
  *
  *  pcb-rnd, interactive printed circuit board design - Rubber Band Stretch Router
- *  Copyright (C) 2024 Tibor 'Igor2' Palinkas
- *  (Supported by NLnet NGI0 Entrust in 2024)
+ *  Copyright (C) 2024,2025 Tibor 'Igor2' Palinkas
+ *  (Supported by NLnet NGI0 Entrust in 2024 and 2025)
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -34,6 +34,7 @@
 #include <libgrbs/debug.h>
 #include <libgrbs/geo.h>
 #include "obj_pstk_inlines.h"
+#include "obj_subc_list.h"
 #include "layer_ui.h"
 #include "draw.h"
 #include "draw_wireframe.h"
@@ -128,7 +129,7 @@ RND_INLINE void make_point_from_pstk_shape(rbsr_map_t *rbs, pcb_pstk_t *ps, pcb_
 	}
 }
 
-RND_INLINE int map_pstks(rbsr_map_t *rbs)
+RND_INLINE int map_pstks(rbsr_map_t *rbs, pcb_data_t *data)
 {
 	pcb_board_t *pcb = rbs->pcb;
 	pcb_layer_t *ly = pcb_get_layer(pcb->Data, rbs->lid);
@@ -137,7 +138,7 @@ RND_INLINE int map_pstks(rbsr_map_t *rbs)
 	assert(ly != NULL);
 
 	/* add all padstacks as points */
-	for(ps = padstacklist_first(&pcb->Data->padstack); ps != NULL; ps = ps->link.next) {
+	for(ps = padstacklist_first(&data->padstack); ps != NULL; ps = ps->link.next) {
 		pcb_pstk_shape_t *shp;
 		shp = pcb_pstk_shape_at(pcb, ps, ly); /* prefer copper shape */
 		if (shp == NULL)
@@ -594,6 +595,18 @@ static void setup_ui_layer(rbsr_map_t *rbs)
 	rbs->ui_layer->plugin_draw_data = rbs;
 }
 
+static int map_subc_child(rbsr_map_t *dst, pcb_data_t *data)
+{
+	pcb_subc_t *subc;
+	int res = 0;
+
+	for(subc = pcb_subclist_first(&data->subc); subc != NULL; subc = subc->link.next) {
+		res |= map_pstks(dst, subc->data);
+		res |= map_subc_child(dst, subc->data); /* subc-in-subc */
+	}
+	
+	return res;
+}
 
 int rbsr_map_pcb(rbsr_map_t *dst, pcb_board_t *pcb, rnd_layer_id_t lid)
 {
@@ -623,8 +636,10 @@ int rbsr_map_pcb(rbsr_map_t *dst, pcb_board_t *pcb, rnd_layer_id_t lid)
 	dst->pcb = pcb;
 	dst->lid = lid;
 
-	res = map_pstks(dst);
+	res = map_pstks(dst, pcb->Data);
+	res |= map_subc_child(dst, pcb->Data);
 	res |= map_2nets(dst);
+
 
 	setup_ui_layer(dst);
 	ly->meta.real.vis = 0;
