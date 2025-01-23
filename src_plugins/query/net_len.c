@@ -314,6 +314,9 @@ static void remove_offender_from_open(pcb_find_t *fctx, pcb_any_obj_t *offender)
 	for(n = 0; n < fctx->open.used; n++) {
 		pcb_any_obj_t *o = fctx->open.array[n];
 
+		if (o == offender)
+			continue;
+
 		if (ctx->ec->cfg_prefer_term && (o->term != NULL))
 			continue;
 
