@@ -25,19 +25,118 @@
  *    mailing list: pcb-rnd (at) list.repo.hu (send "subscribe")
  */
 
+#include "config.h"
+
 #include <librnd/core/error.h>
 
 #include "data.h"
 #include "find.h"
+#include "obj_pstk_inlines.h"
 
 #include "map_j2nets.h"
 
+RND_INLINE void j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid)
+{
+	pcb_j2n_jkey_t key;
+	key.x = x; key.y = y; key.gid = gid;
+	TODO("lookup and store");
+}
+
+RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
+{
+	pcb_layer_stack_t *stack = &map->pcb->LayerGroups;
+	rnd_layergrp_id_t gid, top, bot;
+	pcb_bb_type_t bbty;
+	int n, found, has_copper;
+	pcb_pstk_tshape_t *ts;
+
+	bbty = pcb_pstk_bbspan(map->pcb, ps, &top, &bot, NULL);
+	switch(bbty) {
+		case PCB_BB_NONE: /* no drill; could be smd */
+
+			/* get the cache generated for cheap repeated search for top/bottom copper group */
+			if (!stack->cache.copper_valid)
+				pcb_layergrp_copper_cache_update(stack);
+
+			if (stack->cache.copper_len <= 0) {
+				rnd_message(RND_MSG_ERROR, "j2net map error: board with no copper layers?!\n");
+				break;
+			}
+
+			ts = pcb_pstk_get_tshape(ps);
+			for(n = found = has_copper = 0; n < ts->len; n++) {
+				if (ts->shape[n].layer_mask & PCB_LYT_COPPER) {
+					has_copper = 1;
+					if (ts->shape[n].layer_mask & PCB_LYT_TOP) {
+						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[0]);
+						found = 1;
+						break;
+					}
+					if (ts->shape[n].layer_mask & PCB_LYT_BOTTOM) {
+						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[stack->cache.copper_len-1]);
+						found = 1;
+						break;
+					}
+				}
+			}
+			if (has_copper && !found)
+				rnd_message(RND_MSG_ERROR, "j2net map error: padstack #%ld has only intern copper, sounds like a bad idea\n", ps->ID);
+			break;
+
+		case PCB_BB_THRU: /* all way thru */
+			top = 0;
+			bot = stack->len;
+			/* intentional fall-thru for mapping all copper groups */
+
+		case PCB_BB_BB:
+			for(gid = top; (gid < bot) && (gid < stack->len); gid++)
+				if (stack->grp[gid].ltype & PCB_LYT_COPPER)
+					j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, gid);
+			break;
+
+		case PCB_BB_INVALID:
+			rnd_message(RND_MSG_ERROR, "j2net map error: padstack #%ld has invalid hole span\n", ps->ID);
+			break;
+	}
+}
+
+RND_INLINE void j2net_found_line(pcb_j2netmap_t *map, pcb_line_t *line)
+{
+	rnd_layergrp_id_t gid;
+	gid = pcb_layer_get_group_(line->parent.layer);
+	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid);
+	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid);
+}
 
 static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t *arrived_from, pcb_found_conn_type_t ctype)
 {
 	pcb_j2netmap_t *map = ctx->user_data;
 	rnd_trace("j2net found: #%ld -> #%ld\n", arrived_from == NULL ? 0 : arrived_from->ID, new_obj->ID);
-	return 0;
+	switch(new_obj->type) {
+		case PCB_OBJ_PSTK: j2net_found_pstk(map, (pcb_pstk_t *)new_obj); break;
+		case PCB_OBJ_LINE: j2net_found_line(map, (pcb_line_t *)new_obj); break;
+		case PCB_OBJ_ARC:
+		case PCB_OBJ_POLY:
+		case PCB_OBJ_RAT:
+			TODO("handle these\n");
+			break;
+
+		case PCB_OBJ_TEXT:
+			rnd_message(RND_MSG_ERROR, "j2net map error: text #%ld is making connection, can't handle that\n", new_obj->ID);
+			break;
+
+		case PCB_OBJ_SUBC:
+		case PCB_OBJ_GFX:
+		case PCB_OBJ_NET:
+		case PCB_OBJ_NET_TERM:
+		case PCB_OBJ_LAYER:
+		case PCB_OBJ_LAYERGRP:
+			break; /* not handled as they can't make connection */
+	}
+
+	TODO("if there's an overlap but no enpoint match: return error or fix it")
+
+	return 0; /* continue the search */
 }
 
 RND_INLINE void j2nets_find_from_obj(pcb_find_t *fctx, pcb_data_t *data, pcb_any_obj_t *from)
@@ -82,4 +181,10 @@ int pcb_map_j2nets_uninit(pcb_j2netmap_t *map)
 {
 	return 0;
 }
+
+
+#define HT(x) htjunc_ ## x
+#include <genht/ht.c>
+#undef HT
+
 

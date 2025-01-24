@@ -33,19 +33,34 @@ typedef struct pcb_j2n_seg_s {
 	vtp0_t objs;                /* ordered list of objects from start to end */
 } pcb_j2n_seg_t;
 
+typedef struct pcb_j2n_jkey_s {
+	rnd_coord_t x, y;
+	rnd_layergrp_id_t gid;   /* multi-level padstacks need to be added multiple times */
+} pcb_j2n_jkey_t;
 
 typedef struct pcb_j2n_junc_s {
-	rnd_coord_t x,y;
+	pcb_j2n_jkey_t *key; /* points into the juncs hash table */
+
 	pcb_any_obj_t *obj; /* a padstack or polygon or NULL; NULL is for T junction of traces */
-	rnd_layer_id_t ly;  /* -1 if multiple layers */
 	gdl_list_t segs;
+
+	TODO("store junctions in a list and free the list")
 } pcb_j2n_junc_t;
+
+/* hash instance */
+typedef pcb_j2n_jkey_t htjunc_key_t;
+typedef pcb_j2n_junc_t * htjunc_value_t;
+#define HT(x) htjunc_ ## x
+#include <genht/ht.h>
+#undef HT
+
+
 
 typedef struct pcb_j2netmap_s {
 	unsigned find_rats:1;      /* config: set to 1 if rats shall be included */
 	unsigned find_floating:1;  /* include free floating nets that are not connected to any terminal */
 
-	TODO("need an endpoint+layer to junc hash table")
+	htjunc_t juncs;            /* find junction by level:x:y */
 
 	/* internal */
 	pcb_board_t *pcb;
