@@ -25,16 +25,60 @@
  *    mailing list: pcb-rnd (at) list.repo.hu (send "subscribe")
  */
 
+#include <librnd/core/error.h>
+
+#include "data.h"
+#include "find.h"
+
 #include "map_j2nets.h"
+
+
+static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t *arrived_from, pcb_found_conn_type_t ctype)
+{
+	pcb_j2netmap_t *map = ctx->user_data;
+	rnd_trace("j2net found: #%ld -> #%ld\n", arrived_from == NULL ? 0 : arrived_from->ID, new_obj->ID);
+	return 0;
+}
+
+RND_INLINE void j2nets_find_from_obj(pcb_find_t *fctx, pcb_data_t *data, pcb_any_obj_t *from)
+{
+	if (PCB_DFLAG_TEST(&from->Flags, fctx->mark) != 0)
+		return; /* already found */
+
+	pcb_find_from_obj(fctx, data, from);
+}
+
+static void j2nets_find_from_all(pcb_find_t *fctx, pcb_data_t *data)
+{
+	pcb_pstk_t *ps;
+	pcb_subc_t *subc;
+
+	for(ps = padstacklist_first(&data->padstack); ps != NULL; ps = ps->link.next)
+		j2nets_find_from_obj(fctx, data, (pcb_any_obj_t *)ps);
+
+	TODO("search from any other types as well, per copper layer")
+
+	/* recurse in subcircuits for copper objects */
+	for(subc = padstacklist_first(&data->subc); subc != NULL; subc = subc->link.next)
+		j2nets_find_from_all(fctx, subc->data);
+}
 
 int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 {
+	pcb_find_t fctx = {0};
+
 	map->pcb = pcb;
+
+	fctx.found_cb = j2net_found_cb;
+	fctx.user_data = map;
+
+	j2nets_find_from_all(&fctx, pcb->Data);
+	return 0;
 }
 
 
 int pcb_map_j2nets_uninit(pcb_j2netmap_t *map)
 {
-
+	return 0;
 }
 

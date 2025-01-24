@@ -28,13 +28,28 @@
 #include "board.h"
 #include <genht/htpp.h>
 
+typedef struct pcb_j2n_seg_s {
+	rnd_coord_t xs, ys, xe, ye; /* start and end coordinates */
+	vtp0_t objs;                /* ordered list of objects from start to end */
+} pcb_j2n_seg_t;
+
+
+typedef struct pcb_j2n_junc_s {
+	rnd_coord_t x,y;
+	pcb_any_obj_t *obj; /* a padstack or polygon or NULL; NULL is for T junction of traces */
+	rnd_layer_id_t ly;  /* -1 if multiple layers */
+	gdl_list_t segs;
+} pcb_j2n_junc_t;
+
 typedef struct pcb_j2netmap_s {
 	unsigned find_rats:1;      /* config: set to 1 if rats shall be included */
 	unsigned find_floating:1;  /* include free floating nets that are not connected to any terminal */
 
+	TODO("need an endpoint+layer to junc hash table")
+
 	/* internal */
 	pcb_board_t *pcb;
-	htpp_t o2n;                /* TODO */
+	htpp_t o2j;                /* object to junction, in case the object is a junction  */
 } pcb_j2netmap_t;
 
 
