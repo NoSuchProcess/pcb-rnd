@@ -73,6 +73,7 @@ int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 	fctx.user_data = map;
 
 	j2nets_find_from_all(&fctx, pcb->Data);
+	pcb_find_free(&fctx);
 	return 0;
 }
 
