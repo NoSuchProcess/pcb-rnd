@@ -35,11 +35,65 @@
 
 #include "map_j2nets.h"
 
-RND_INLINE void j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid)
+static unsigned htjunc_keyhash(pcb_j2n_jkey_t key)
+{
+	return jenhash(&key.x, sizeof(key.x)) ^ jenhash(&key.y, sizeof(key.y)) ^ jenhash(&key.gid, sizeof(key.gid));
+}
+
+static int htjunc_keyeq(pcb_j2n_jkey_t keya, pcb_j2n_jkey_t keyb)
+{
+	if (keya.x != keyb.x) return 0;
+	if (keya.y != keyb.y) return 0;
+	if (keya.gid != keyb.gid) return 0;
+	return 1;
+}
+
+
+RND_INLINE pcb_j2n_junc_t *junc_alloc(pcb_j2netmap_t *map)
+{
+	return malloc(sizeof(pcb_j2n_junc_t));
+}
+
+RND_INLINE void junc_free(pcb_j2netmap_t *map, pcb_j2n_junc_t *j)
+{
+	free(j);
+}
+
+RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid, int set_junc_obj)
 {
 	pcb_j2n_jkey_t key;
+	pcb_j2n_junc_t *j;
+
 	key.x = x; key.y = y; key.gid = gid;
 	TODO("lookup and store");
+
+	j = htjunc_get(&map->juncs, key);
+	if (j != NULL) {
+		if (set_junc_obj) {
+			if (j->obj != NULL) {
+				rnd_message(RND_MSG_ERROR, "j2net map error: multiple junction objects at %$mm %$mm: #%ld and %ld\n", x, y, j->obj, obj);
+				return j;
+			}
+			j->obj = obj;
+		}
+	}
+	else {
+		htjunc_entry_t *e;
+
+		j = junc_alloc(map);
+		htjunc_insert(&map->juncs, key, j);
+
+		e = htjunc_getentry(&map->juncs, key);
+		j->key = &e->key;
+
+		if (set_junc_obj)
+			j->obj = obj;
+		else
+			j->obj = NULL;
+	}
+
+	rnd_trace("junc: %mm %mm %ld\n", x, y, gid);
+	return j;
 }
 
 RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
@@ -68,12 +122,12 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 				if (ts->shape[n].layer_mask & PCB_LYT_COPPER) {
 					has_copper = 1;
 					if (ts->shape[n].layer_mask & PCB_LYT_TOP) {
-						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[0]);
+						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[0], 1);
 						found = 1;
 						break;
 					}
 					if (ts->shape[n].layer_mask & PCB_LYT_BOTTOM) {
-						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[stack->cache.copper_len-1]);
+						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[stack->cache.copper_len-1], 1);
 						found = 1;
 						break;
 					}
@@ -91,7 +145,7 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 		case PCB_BB_BB:
 			for(gid = top; (gid < bot) && (gid < stack->len); gid++)
 				if (stack->grp[gid].ltype & PCB_LYT_COPPER)
-					j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, gid);
+					j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, gid, 1);
 			break;
 
 		case PCB_BB_INVALID:
@@ -104,8 +158,8 @@ RND_INLINE void j2net_found_line(pcb_j2netmap_t *map, pcb_line_t *line)
 {
 	rnd_layergrp_id_t gid;
 	gid = pcb_layer_get_group_(line->parent.layer);
-	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid);
-	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid);
+	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0);
+	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0);
 }
 
 static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t *arrived_from, pcb_found_conn_type_t ctype)
@@ -167,6 +221,7 @@ int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 	pcb_find_t fctx = {0};
 
 	map->pcb = pcb;
+	htjunc_init(&map->juncs, htjunc_keyhash, htjunc_keyeq);
 
 	fctx.found_cb = j2net_found_cb;
 	fctx.user_data = map;
@@ -179,6 +234,8 @@ int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 
 int pcb_map_j2nets_uninit(pcb_j2netmap_t *map)
 {
+	htjunc_uninit(&map->juncs); /* no need to free any data here, the hash table is not owning any */
+	TODO("free juncs")
 	return 0;
 }
 
