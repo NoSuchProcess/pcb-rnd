@@ -59,7 +59,7 @@ static void j2nets_find_from_all(pcb_find_t *fctx, pcb_data_t *data)
 	TODO("search from any other types as well, per copper layer")
 
 	/* recurse in subcircuits for copper objects */
-	for(subc = padstacklist_first(&data->subc); subc != NULL; subc = subc->link.next)
+	for(subc = pcb_subclist_first(&data->subc); subc != NULL; subc = subc->link.next)
 		j2nets_find_from_all(fctx, subc->data);
 }
 
