@@ -4,7 +4,7 @@
  *  pcb-rnd, interactive printed circuit board design
  *  (this file is based on PCB, interactive printed circuit board design)
  *  Copyright (C) 1994,1995,1996,2004,2006 Thomas Nau
- *  Copyright (C) 2016,2019,2020 Tibor 'Igor2' Palinkas (pcb-rnd extensions)
+ *  Copyright (C) 2016,2019,2020,2025 Tibor 'Igor2' Palinkas (pcb-rnd extensions)
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -1567,15 +1567,25 @@ int pcb_paste_on(pcb_board_t *pcb)
 void pcb_layergrp_copper_cache_update(pcb_layer_stack_t *st)
 {
 	rnd_layergrp_id_t n;
+
 	if (st->len > st->cache.copper_alloced) {
 		st->cache.copper_alloced = st->len + 64;
-		st->cache.copper = realloc(st->cache.copper, sizeof(st->cache.copper[0]) * st->cache.copper_alloced);
+		st->cache.copper = realloc(st->cache.copper, sizeof(st->cache.copper[0]) * (2*st->cache.copper_alloced));
 	}
 
 	st->cache.copper_len = 0;
-	for(n = 0; n < st->len; n++)
-		if (st->grp[n].ltype & PCB_LYT_COPPER)
-			st->cache.copper[st->cache.copper_len++] = n;
+	st->cache.grp2level = st->cache.copper + st->cache.copper_alloced;
+
+	for(n = 0; n < st->len; n++) {
+		if (st->grp[n].ltype & PCB_LYT_COPPER) {
+			rnd_layergrp_id_t level = st->cache.copper_len++;
+			st->cache.copper[level] = n;
+			st->cache.grp2level[n] = level;
+		}
+		else
+			st->cache.grp2level[n] = -1;
+	}
+
 
 	st->cache.copper_valid = 1;
 }

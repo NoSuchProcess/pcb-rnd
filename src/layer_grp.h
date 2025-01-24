@@ -4,7 +4,7 @@
  *  pcb-rnd, interactive printed circuit board design
  *  (this file is based on PCB, interactive printed circuit board design)
  *  Copyright (C) 1994,1995,1996,2006 Thomas Nau
- *  Copyright (C) 2016, 2017 Tibor 'Igor2' Palinkas (pcb-rnd extensions)
+ *  Copyright (C) 2016, 2017, 2025 Tibor 'Igor2' Palinkas (pcb-rnd extensions)
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -63,9 +63,10 @@ struct pcb_layergrp_s {
 struct pcb_layer_stack_s {
 	rnd_cardinal_t len;
 	pcb_layergrp_t grp[PCB_MAX_LAYERGRP];
-	struct { /* cache copper groups from top to bottom for fast padstack ("bbvia") lookup */
+	struct { /* cache copper group "levels" from top to bottom for fast padstack ("bbvia") lookup; level is the physical copper index, top copper group being 0 */
 		int copper_len, copper_alloced;
-		rnd_layergrp_id_t *copper;
+		rnd_layergrp_id_t *copper;    /* index: copper level; value: layergrp id */
+		rnd_layergrp_id_t *grp2level; /* index: layer grp id; value: copper level or -1 for non-copper; allocation: no separate alloc; points into second half of over-alloced ->copper */
 		unsigned copper_valid:1; /* whether the cache is valid */
 	} cache;
 };
