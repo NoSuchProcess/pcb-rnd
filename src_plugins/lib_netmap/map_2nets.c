@@ -24,6 +24,8 @@
  *    mailing list: pcb-rnd (at) list.repo.hu (send "subscribe")
  */
 
+/* 2nets from terminal to terminal, no junctions allowed */
+
 #include "config.h"
 
 #include <stdio.h>
