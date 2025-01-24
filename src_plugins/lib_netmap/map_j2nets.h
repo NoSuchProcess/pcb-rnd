@@ -34,10 +34,9 @@ typedef struct pcb_j2n_seg_s pcb_j2n_seg_t;
 
 struct pcb_j2n_seg_s {
 	gdl_elem_t jslink, jelink;  /* in start and end junction's ->segs list; also serves to get to the start and end junction pointer */
-	vtp0_t objs;                /* ordered list of objects from start to end */
 
-	/* temporary storage of a single object while the graph is being built */
-	pcb_any_obj_t *obj1;
+	/* the object the segment represents; NULL for implicit connections (e.g. via) */
+	pcb_any_obj_t *obj;
 
 	TODO("store segments in a list and free the list")
 };

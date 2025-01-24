@@ -77,7 +77,7 @@ RND_INLINE pcb_j2n_seg_t *seg_new(pcb_j2netmap_t *map, pcb_j2n_junc_t *start, pc
 
 	gdl_append(&start->ssegs, s, jslink);
 	gdl_append(&end->esegs, s, jelink);
-	s->obj1 = obj;
+	s->obj = obj;
 	return s;
 }
 
