@@ -51,13 +51,36 @@ static int htjunc_keyeq(pcb_j2n_jkey_t keya, pcb_j2n_jkey_t keyb)
 
 RND_INLINE pcb_j2n_junc_t *junc_alloc(pcb_j2netmap_t *map)
 {
-	return malloc(sizeof(pcb_j2n_junc_t));
+	return calloc(sizeof(pcb_j2n_junc_t), 1);
 }
 
 RND_INLINE void junc_free(pcb_j2netmap_t *map, pcb_j2n_junc_t *j)
 {
 	free(j);
 }
+
+RND_INLINE pcb_j2n_seg_t *seg_alloc(pcb_j2netmap_t *map)
+{
+	return calloc(sizeof(pcb_j2n_seg_t), 1);
+}
+
+RND_INLINE void seg_free(pcb_j2netmap_t *map, pcb_j2n_seg_t *s)
+{
+	free(s);
+}
+
+
+
+RND_INLINE pcb_j2n_seg_t *seg_new(pcb_j2netmap_t *map, pcb_j2n_junc_t *start, pcb_j2n_junc_t *end, pcb_any_obj_t *obj)
+{
+	pcb_j2n_seg_t *s = seg_alloc(map);
+
+	gdl_append(&start->ssegs, s, jslink);
+	gdl_append(&end->esegs, s, jelink);
+	s->obj1 = obj;
+	return s;
+}
+
 
 RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid, int set_junc_obj)
 {
@@ -157,9 +180,12 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 RND_INLINE void j2net_found_line(pcb_j2netmap_t *map, pcb_line_t *line)
 {
 	rnd_layergrp_id_t gid;
+	pcb_j2n_junc_t *js, *je;
+
 	gid = pcb_layer_get_group_(line->parent.layer);
-	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0);
-	j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0);
+	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0);
+	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0);
+	seg_new(map, js, je, (pcb_any_obj_t *)line);
 }
 
 static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t *arrived_from, pcb_found_conn_type_t ctype)

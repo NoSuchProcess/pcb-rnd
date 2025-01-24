@@ -28,24 +28,34 @@
 #include "board.h"
 #include <genht/htpp.h>
 
-typedef struct pcb_j2n_seg_s {
-	rnd_coord_t xs, ys, xe, ye; /* start and end coordinates */
-	vtp0_t objs;                /* ordered list of objects from start to end */
-} pcb_j2n_seg_t;
+typedef struct pcb_j2n_junc_s pcb_j2n_junc_t;
+typedef struct pcb_j2n_jkey_s pcb_j2n_jkey_t;
+typedef struct pcb_j2n_seg_s pcb_j2n_seg_t;
 
-typedef struct pcb_j2n_jkey_s {
+struct pcb_j2n_seg_s {
+	gdl_elem_t jslink, jelink;  /* in start and end junction's ->segs list; also serves to get to the start and end junction pointer */
+	vtp0_t objs;                /* ordered list of objects from start to end */
+
+	/* temporary storage of a single object while the graph is being built */
+	pcb_any_obj_t *obj1;
+
+	TODO("store segments in a list and free the list")
+};
+
+struct pcb_j2n_jkey_s {
 	rnd_coord_t x, y;
 	rnd_layergrp_id_t gid;   /* multi-level padstacks need to be added multiple times */
-} pcb_j2n_jkey_t;
+};
 
-typedef struct pcb_j2n_junc_s {
+struct pcb_j2n_junc_s {
 	pcb_j2n_jkey_t *key; /* points into the juncs hash table */
 
 	pcb_any_obj_t *obj; /* a padstack or polygon or NULL; NULL is for T junction of traces */
-	gdl_list_t segs;
+	gdl_list_t ssegs;   /* segments starting here */
+	gdl_list_t esegs;   /* segments ending here */
 
 	TODO("store junctions in a list and free the list")
-} pcb_j2n_junc_t;
+};
 
 /* hash instance */
 typedef pcb_j2n_jkey_t htjunc_key_t;
