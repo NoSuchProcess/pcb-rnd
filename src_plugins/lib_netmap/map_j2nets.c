@@ -98,6 +98,7 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 		if (set_junc_obj) {
 			if (j->obj != NULL) {
 				rnd_message(RND_MSG_ERROR, "j2net map error: multiple junction objects at %$mm %$mm: #%ld and %ld\n", x, y, j->obj, obj);
+				map->error = 1;
 				return j;
 			}
 			j->obj = obj;
@@ -140,6 +141,7 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 
 			if (stack->cache.copper_len <= 0) {
 				rnd_message(RND_MSG_ERROR, "j2net map error: board with no copper layers?!\n");
+				map->error = 1;
 				break;
 			}
 
@@ -159,8 +161,10 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 					}
 				}
 			}
-			if (has_copper && !found)
+			if (has_copper && !found) {
 				rnd_message(RND_MSG_ERROR, "j2net map error: padstack #%ld has only intern copper, sounds like a bad idea\n", ps->ID);
+				map->error = 1;
+			}
 			break;
 
 		case PCB_BB_THRU: /* all way thru */
@@ -176,6 +180,7 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 
 		case PCB_BB_INVALID:
 			rnd_message(RND_MSG_ERROR, "j2net map error: padstack #%ld has invalid hole span\n", ps->ID);
+			map->error = 1;
 			break;
 	}
 }
@@ -223,6 +228,7 @@ static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t
 
 		case PCB_OBJ_TEXT:
 			rnd_message(RND_MSG_ERROR, "j2net map error: text #%ld is making connection, can't handle that\n", new_obj->ID);
+			map->error = 1;
 			break;
 
 		case PCB_OBJ_SUBC:
@@ -270,13 +276,15 @@ int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 	htjunc_init(&map->juncs, htjunc_keyhash, htjunc_keyeq);
 	memset(&map->all_juncs, 0, sizeof(map->all_juncs));
 	memset(&map->all_segs, 0, sizeof(map->all_segs));
+	map->error = 0;
 
 	fctx.found_cb = j2net_found_cb;
 	fctx.user_data = map;
 
 	j2nets_find_from_all(&fctx, pcb->Data);
 	pcb_find_free(&fctx);
-	return 0;
+
+	return map->error;
 }
 
 

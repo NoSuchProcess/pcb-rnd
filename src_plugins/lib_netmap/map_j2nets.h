@@ -75,6 +75,7 @@ typedef struct pcb_j2netmap_s {
 	pcb_board_t *pcb;
 	gdl_list_t all_segs;       /* list of all pcb_j2n_seg_t segments allocated (so they can be freed on uninit) */
 	gdl_list_t all_juncs;      /* list of all pcb_j2n_junc_t junctions allocated (so they can be freed on uninit) */
+	unsigned error:1;          /* encountered an error while mapping */
 	htpp_t o2j;                /* TODO: object to junction, in case the object is a junction  */
 } pcb_j2netmap_t;
 
