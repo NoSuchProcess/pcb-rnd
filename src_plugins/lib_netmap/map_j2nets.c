@@ -51,7 +51,9 @@ static int htjunc_keyeq(pcb_j2n_jkey_t keya, pcb_j2n_jkey_t keyb)
 
 RND_INLINE pcb_j2n_junc_t *junc_alloc(pcb_j2netmap_t *map)
 {
-	return calloc(sizeof(pcb_j2n_junc_t), 1);
+	pcb_j2n_junc_t *j = calloc(sizeof(pcb_j2n_junc_t), 1);
+	gdl_append(&map->all_juncs, j, link_alljuncs);
+	return j;
 }
 
 RND_INLINE void junc_free(pcb_j2netmap_t *map, pcb_j2n_junc_t *j)
@@ -61,7 +63,9 @@ RND_INLINE void junc_free(pcb_j2netmap_t *map, pcb_j2n_junc_t *j)
 
 RND_INLINE pcb_j2n_seg_t *seg_alloc(pcb_j2netmap_t *map)
 {
-	return calloc(sizeof(pcb_j2n_seg_t), 1);
+	pcb_j2n_seg_t *s = calloc(sizeof(pcb_j2n_seg_t), 1);
+	gdl_append(&map->all_segs, s, link_allsegs);
+	return s;
 }
 
 RND_INLINE void seg_free(pcb_j2netmap_t *map, pcb_j2n_seg_t *s)
@@ -248,6 +252,8 @@ int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 
 	map->pcb = pcb;
 	htjunc_init(&map->juncs, htjunc_keyhash, htjunc_keyeq);
+	memset(&map->all_juncs, 0, sizeof(map->all_juncs));
+	memset(&map->all_segs, 0, sizeof(map->all_segs));
 
 	fctx.found_cb = j2net_found_cb;
 	fctx.user_data = map;
@@ -260,8 +266,19 @@ int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 
 int pcb_map_j2nets_uninit(pcb_j2netmap_t *map)
 {
+	pcb_j2n_seg_t *s, *sn;
+	pcb_j2n_junc_t *j, *jn;
+
 	htjunc_uninit(&map->juncs); /* no need to free any data here, the hash table is not owning any */
-	TODO("free juncs")
+
+	for(s = gdl_first(&map->all_segs); s != NULL; s = sn) {
+		sn = s->link_allsegs.next;
+		seg_free(map, s);
+	}
+	for(j = gdl_first(&map->all_juncs); j != NULL; j = jn) {
+		jn = j->link_alljuncs.next;
+		junc_free(map, j);
+	}
 	return 0;
 }
 

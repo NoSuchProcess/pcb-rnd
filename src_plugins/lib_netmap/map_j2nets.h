@@ -38,7 +38,7 @@ struct pcb_j2n_seg_s {
 	/* the object the segment represents; NULL for implicit connections (e.g. via) */
 	pcb_any_obj_t *obj;
 
-	TODO("store segments in a list and free the list")
+	gdl_elem_t link_allsegs;
 };
 
 struct pcb_j2n_jkey_s {
@@ -53,7 +53,7 @@ struct pcb_j2n_junc_s {
 	gdl_list_t ssegs;   /* segments starting here */
 	gdl_list_t esegs;   /* segments ending here */
 
-	TODO("store junctions in a list and free the list")
+	gdl_elem_t link_alljuncs;
 };
 
 /* hash instance */
@@ -73,7 +73,9 @@ typedef struct pcb_j2netmap_s {
 
 	/* internal */
 	pcb_board_t *pcb;
-	htpp_t o2j;                /* object to junction, in case the object is a junction  */
+	gdl_list_t all_segs;       /* list of all pcb_j2n_seg_t segments allocated (so they can be freed on uninit) */
+	gdl_list_t all_juncs;      /* list of all pcb_j2n_junc_t junctions allocated (so they can be freed on uninit) */
+	htpp_t o2j;                /* TODO: object to junction, in case the object is a junction  */
 } pcb_j2netmap_t;
 
 
