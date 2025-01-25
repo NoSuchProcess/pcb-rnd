@@ -257,11 +257,27 @@ static void j2nets_find_from_all(pcb_find_t *fctx, pcb_data_t *data)
 {
 	pcb_pstk_t *ps;
 	pcb_subc_t *subc;
+	rnd_layer_id_t lid;
 
 	for(ps = padstacklist_first(&data->padstack); ps != NULL; ps = ps->link.next)
 		j2nets_find_from_obj(fctx, data, (pcb_any_obj_t *)ps);
 
-	TODO("search from any other types as well, per copper layer")
+	for(lid = 0; lid < data->LayerN; lid++) {
+		pcb_layer_t *ly = &(data->Layer[lid]);
+		unsigned int lyt = pcb_layer_flags_(ly);
+		pcb_line_t *line;
+		pcb_arc_t *arc;
+
+		if (lyt & PCB_LYT_COPPER) {
+			for(line = linelist_first(&ly->Line); line != NULL; line = line->link.next)
+				j2nets_find_from_obj(fctx, data, (pcb_any_obj_t *)line);
+			for(arc = arclist_first(&ly->Arc); arc != NULL; arc = arc->link.next)
+				j2nets_find_from_obj(fctx, data, (pcb_any_obj_t *)arc);
+			TODO("search from polygons and text")
+		}
+	}
+
+	TODO("search from rats if enabled")
 
 	/* recurse in subcircuits for copper objects */
 	for(subc = pcb_subclist_first(&data->subc); subc != NULL; subc = subc->link.next)
