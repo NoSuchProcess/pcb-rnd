@@ -191,6 +191,23 @@ RND_INLINE void j2net_found_line(pcb_j2netmap_t *map, pcb_line_t *line)
 	seg_new(map, js, je, (pcb_any_obj_t *)line);
 }
 
+RND_INLINE void j2net_found_arc(pcb_j2netmap_t *map, pcb_arc_t *arc)
+{
+	rnd_layergrp_id_t gid;
+	pcb_j2n_junc_t *js, *je;
+	rnd_coord_t x, y;
+
+	gid = pcb_layer_get_group_(arc->parent.layer);
+
+	pcb_arc_get_end(arc, 0, &x, &y);
+	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)arc, x, y, gid, 0);
+
+	pcb_arc_get_end(arc, 1, &x, &y);
+	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)arc, x, y, gid, 0);
+
+	seg_new(map, js, je, (pcb_any_obj_t *)arc);
+}
+
 static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t *arrived_from, pcb_found_conn_type_t ctype)
 {
 	pcb_j2netmap_t *map = ctx->user_data;
@@ -198,7 +215,7 @@ static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t
 	switch(new_obj->type) {
 		case PCB_OBJ_PSTK: j2net_found_pstk(map, (pcb_pstk_t *)new_obj); break;
 		case PCB_OBJ_LINE: j2net_found_line(map, (pcb_line_t *)new_obj); break;
-		case PCB_OBJ_ARC:
+		case PCB_OBJ_ARC:  j2net_found_arc(map, (pcb_arc_t *)new_obj); break;
 		case PCB_OBJ_POLY:
 		case PCB_OBJ_RAT:
 			TODO("handle these\n");
