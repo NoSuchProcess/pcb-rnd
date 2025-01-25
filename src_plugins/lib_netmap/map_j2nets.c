@@ -28,6 +28,7 @@
 #include "config.h"
 
 #include <librnd/core/error.h>
+#include <genht/htpp.h>
 
 #include "data.h"
 #include "find.h"
@@ -53,6 +54,7 @@ RND_INLINE pcb_j2n_junc_t *junc_alloc(pcb_j2netmap_t *map)
 {
 	pcb_j2n_junc_t *j = calloc(sizeof(pcb_j2n_junc_t), 1);
 	gdl_append(&map->all_juncs, j, link_alljuncs);
+	j->split_next = j;
 	return j;
 }
 
@@ -82,6 +84,7 @@ RND_INLINE pcb_j2n_seg_t *seg_new(pcb_j2netmap_t *map, pcb_j2n_junc_t *start, pc
 	gdl_append(&start->ssegs, s, jslink);
 	gdl_append(&end->esegs, s, jelink);
 	s->obj = obj;
+	htpp_insert(&map->o2s, obj, s);
 	return s;
 }
 
@@ -89,7 +92,7 @@ RND_INLINE pcb_j2n_seg_t *seg_new(pcb_j2netmap_t *map, pcb_j2n_junc_t *start, pc
 RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid, int set_junc_obj)
 {
 	pcb_j2n_jkey_t key;
-	pcb_j2n_junc_t *j;
+	pcb_j2n_junc_t *j, *other;
 
 	key.x = x; key.y = y; key.gid = gid;
 
@@ -113,8 +116,17 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 		e = htjunc_getentry(&map->juncs, key);
 		j->key = &e->key;
 
-		if (set_junc_obj)
+		if (set_junc_obj) {
 			j->obj = obj;
+			other = htpp_get(&map->o2j, obj);
+			if (other != NULL) {
+				/* link in an existing junction group */
+				j->split_next = other->split_next;
+				other->split_next = j;
+			}
+			else
+				htpp_insert(&map->o2j, obj, j);
+		}
 		else
 			j->obj = NULL;
 	}
@@ -293,6 +305,8 @@ int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
 	memset(&map->all_juncs, 0, sizeof(map->all_juncs));
 	memset(&map->all_segs, 0, sizeof(map->all_segs));
 	map->error = 0;
+	htpp_init(&map->o2j, ptrhash, ptrkeyeq);
+	htpp_init(&map->o2s, ptrhash, ptrkeyeq);
 
 	fctx.found_cb = j2net_found_cb;
 	fctx.user_data = map;
@@ -310,6 +324,8 @@ int pcb_map_j2nets_uninit(pcb_j2netmap_t *map)
 	pcb_j2n_junc_t *j, *jn;
 
 	htjunc_uninit(&map->juncs); /* no need to free any data here, the hash table is not owning any */
+	htpp_uninit(&map->o2j);
+	htpp_uninit(&map->o2s);
 
 	for(s = gdl_first(&map->all_segs); s != NULL; s = sn) {
 		sn = s->link_allsegs.next;

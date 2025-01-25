@@ -49,9 +49,11 @@ struct pcb_j2n_jkey_s {
 struct pcb_j2n_junc_s {
 	pcb_j2n_jkey_t *key; /* points into the juncs hash table */
 
-	pcb_any_obj_t *obj; /* a padstack or polygon or NULL; NULL is for T junction of traces */
+	pcb_any_obj_t *obj; /* a padstack or polygon or NULL; NULL is for trace-trace endpoint junctions */
 	gdl_list_t ssegs;   /* segments starting here */
 	gdl_list_t esegs;   /* segments ending here */
+
+	pcb_j2n_junc_t *split_next; /* cyclic list if the same ->obj has multiple junctions, e.g. multiple layers of a via, multiple points of a poly */
 
 	gdl_elem_t link_alljuncs;
 };
@@ -76,7 +78,8 @@ typedef struct pcb_j2netmap_s {
 	gdl_list_t all_segs;       /* list of all pcb_j2n_seg_t segments allocated (so they can be freed on uninit) */
 	gdl_list_t all_juncs;      /* list of all pcb_j2n_junc_t junctions allocated (so they can be freed on uninit) */
 	unsigned error:1;          /* encountered an error while mapping */
-	htpp_t o2j;                /* TODO: object to junction, in case the object is a junction  */
+	htpp_t o2j;                /* object to junction, in case the object is a junction; points to one of the cyclic linked junctions  */
+	htpp_t o2s;                /* object to segment, in case the object is a segment  */
 } pcb_j2netmap_t;
 
 
