@@ -92,7 +92,6 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 	pcb_j2n_junc_t *j;
 
 	key.x = x; key.y = y; key.gid = gid;
-	TODO("lookup and store");
 
 	j = htjunc_get(&map->juncs, key);
 	if (j != NULL) {
