@@ -277,7 +277,10 @@ RND_INLINE void j2nets_find_from_obj(pcb_find_t *fctx, pcb_data_t *data, pcb_any
 	if (PCB_DFLAG_TEST(&from->Flags, fctx->mark) != 0)
 		return; /* already found */
 
-	pcb_find_from_obj(fctx, data, from);
+	if (!fctx->in_use)
+		pcb_find_from_obj(fctx, data, from);
+	else
+		pcb_find_from_obj_next(fctx, data, from);
 }
 
 static void j2nets_find_from_all(pcb_find_t *fctx, pcb_data_t *data)
