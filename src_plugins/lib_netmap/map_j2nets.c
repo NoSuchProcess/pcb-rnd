@@ -364,19 +364,85 @@ RND_INLINE pcb_j2n_junc_t *seg2junc(pcb_j2n_seg_t *seg, int end)
 	return (pcb_j2n_junc_t *)((char *)seg->jelink.parent - (char *)offsetof(pcb_j2n_junc_t, esegs));
 }
 
+/* A virtual junction has exactly two segs connected and has no junction object */
+RND_INLINE int junc_is_virtual(pcb_j2n_junc_t *j)
+{
+	if (j->obj != NULL)
+		return 0;
+
+	return (j->ssegs.length + j->esegs.length) == 2;
+}
+
+/* pick the segment connected to j that differs from not_s; when found,
+   sets n to the end of the object that connects to j */
+RND_INLINE pcb_j2n_seg_t *junc_other_seg(pcb_j2n_junc_t *j, pcb_j2n_seg_t *not_s, int *end)
+{
+	pcb_j2n_seg_t *s;
+
+	for(s = gdl_first(&j->ssegs); s != NULL; s = s->jslink.next) {
+		if (s != not_s) {
+			*end = 0;
+			return s;
+		}
+	}
+
+	for(s = gdl_first(&j->esegs); s != NULL; s = s->jelink.next) {
+		if (s != not_s) {
+			*end = 1;
+			return s;
+		}
+	}
+
+	return NULL;
+}
+
+/* Starting from one of the endpoints of the "start" segment (endpoint selected
+   by "end"), crawl the twonet, jumping over virtual junctions until reaching
+   a terminal or unterminated end */
 static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pcb_j2n_seg_t *start, int end)
 {
 	pcb_j2n_junc_t *j;
+	pcb_j2n_seg_t *s;
 
 	if (start->crawled)
+		return;
+
+	/* get start junction; refuse to start from a virtual junction (that'd be
+	   starting from the middle of a twonet) */
+	j = seg2junc(start, end);
+	if (junc_is_virtual(j))
 		return;
 
 	if (cr->twonet_begin != NULL)
 		cr->twonet_begin(map);
 
-	j = seg2junc(start, end);
 	if (j->obj != NULL)
-		cr->twonet_obj(map, j->obj, 0);
+		cr->twonet_obj(map, j->obj, -1);
+
+	for(s = start;;) {
+		cr->twonet_obj(map, s->obj, (end != 0));
+
+		/* jump to other end of the segment */
+		end = !end;
+
+		s->crawled = 1;
+		j = seg2junc(s, end);
+/*		rnd_trace("_ seg hop #%ld to junc obj #%ld\n", s->obj->ID, j->obj == NULL ? -1 : j->obj->ID);*/
+		if (!junc_is_virtual(j)) {
+			/* a real junction - terminates two-net; report junction */
+			if (j->obj != NULL)
+				cr->twonet_obj(map, j->obj, -1);
+			TODO("else: report virtual junction");
+			break;
+		}
+
+		s = junc_other_seg(j, s, &end);
+		if (s == NULL) {
+			/* junction with a single object: end of twonet */
+			TODO("else: report virtual junction");
+			break;
+		}
+	}
 
 	if (cr->twonet_end != NULL)
 		cr->twonet_end(map);
