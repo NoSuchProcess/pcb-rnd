@@ -50,6 +50,8 @@ struct pcb_j2n_jkey_s {
 
 struct pcb_j2n_junc_s {
 	pcb_j2n_jkey_t *key; /* points into the juncs hash table */
+	rnd_coord_t copdia;  /* maximum diameter (copper only) */
+	rnd_coord_t clrdia;  /* maximum clearance diameter */
 
 	pcb_any_obj_t *obj; /* a padstack or polygon or NULL; NULL is for trace-trace endpoint junctions */
 	gdl_list_t ssegs;   /* segments starting here */

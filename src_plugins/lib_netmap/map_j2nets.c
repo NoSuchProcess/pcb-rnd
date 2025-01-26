@@ -88,8 +88,20 @@ RND_INLINE pcb_j2n_seg_t *seg_new(pcb_j2netmap_t *map, pcb_j2n_junc_t *start, pc
 	return s;
 }
 
+RND_INLINE pcb_j2n_junc_t *j2net_junc_bump_size(pcb_j2n_junc_t *j, rnd_coord_t copdia, rnd_coord_t clrgap)
+{
+	rnd_coord_t clrdia = copdia + 2*clrgap;
 
-RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid, int set_junc_obj)
+	if (copdia > j->copdia)
+		j->copdia = copdia;
+	if (clrdia > j->clrdia)
+		j->clrdia = clrdia;
+
+	return j;
+}
+
+
+RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid, int set_junc_obj, rnd_coord_t copdia, rnd_coord_t clrgap)
 {
 	pcb_j2n_jkey_t key;
 	pcb_j2n_junc_t *j, *other;
@@ -102,7 +114,7 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 			if (j->obj != NULL) {
 				rnd_message(RND_MSG_ERROR, "j2net map error: multiple junction objects at %$mm %$mm: #%ld and %ld\n", x, y, j->obj, obj);
 				map->error = 1;
-				return j;
+				return j2net_junc_bump_size(j, copdia, clrgap);
 			}
 			j->obj = obj;
 		}
@@ -132,7 +144,13 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 	}
 
 	rnd_trace("junc: %mm %mm %ld\n", x, y, gid);
-	return j;
+	return j2net_junc_bump_size(j, copdia, clrgap);
+}
+
+RND_INLINE void j2net_shape_geo(pcb_pstk_tshape_t *ts, rnd_coord_t *copdia, rnd_coord_t *clrgap)
+{
+	TODO("figure values from ts");
+	*copdia = *clrgap = 0;
 }
 
 RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
@@ -142,6 +160,7 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 	pcb_bb_type_t bbty;
 	int n, found, has_copper;
 	pcb_pstk_tshape_t *ts;
+	rnd_coord_t copdia, clrgap;
 
 	bbty = pcb_pstk_bbspan(map->pcb, ps, &top, &bot, NULL);
 	switch(bbty) {
@@ -162,12 +181,14 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 				if (ts->shape[n].layer_mask & PCB_LYT_COPPER) {
 					has_copper = 1;
 					if (ts->shape[n].layer_mask & PCB_LYT_TOP) {
-						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[0], 1);
+						j2net_shape_geo(ts, &copdia, &clrgap);
+						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[0], 1, copdia, clrgap);
 						found = 1;
 						break;
 					}
 					if (ts->shape[n].layer_mask & PCB_LYT_BOTTOM) {
-						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[stack->cache.copper_len-1], 1);
+						j2net_shape_geo(ts, &copdia, &clrgap);
+						j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, stack->cache.copper[stack->cache.copper_len-1], 1, copdia, clrgap);
 						found = 1;
 						break;
 					}
@@ -186,8 +207,10 @@ RND_INLINE void j2net_found_pstk(pcb_j2netmap_t *map, pcb_pstk_t *ps)
 
 		case PCB_BB_BB:
 			for(gid = top; (gid < bot) && (gid < stack->len); gid++)
-				if (stack->grp[gid].ltype & PCB_LYT_COPPER)
-					j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, gid, 1);
+				if (stack->grp[gid].ltype & PCB_LYT_COPPER) {
+					j2net_shape_geo(ts, &copdia, &clrgap);
+					j2net_junc_add_obj(map, (pcb_any_obj_t *)ps, ps->x, ps->y, gid, 1, copdia, clrgap);
+				}
 			break;
 
 		case PCB_BB_INVALID:
@@ -203,8 +226,8 @@ RND_INLINE void j2net_found_line(pcb_j2netmap_t *map, pcb_line_t *line)
 	pcb_j2n_junc_t *js, *je;
 
 	gid = pcb_layer_get_group_(line->parent.layer);
-	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0);
-	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0);
+	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0, line->Thickness, line->Clearance);
+	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0, line->Thickness, line->Clearance);
 	seg_new(map, js, je, (pcb_any_obj_t *)line);
 }
 
@@ -217,10 +240,10 @@ RND_INLINE void j2net_found_arc(pcb_j2netmap_t *map, pcb_arc_t *arc)
 	gid = pcb_layer_get_group_(arc->parent.layer);
 
 	pcb_arc_get_end(arc, 0, &x, &y);
-	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)arc, x, y, gid, 0);
+	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)arc, x, y, gid, 0, arc->Thickness, arc->Clearance);
 
 	pcb_arc_get_end(arc, 1, &x, &y);
-	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)arc, x, y, gid, 0);
+	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)arc, x, y, gid, 0, arc->Thickness, arc->Clearance);
 
 	seg_new(map, js, je, (pcb_any_obj_t *)arc);
 }
@@ -231,8 +254,8 @@ RND_INLINE void j2net_found_rat(pcb_j2netmap_t *map, pcb_rat_t *rat)
 	rnd_layergrp_id_t gid = -1;
 	pcb_j2n_junc_t *js, *je;
 
-	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0);
-	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0);
+	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0, 0, 0);
+	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0, 0, 0);
 	seg_new(map, js, je, (pcb_any_obj_t *)line);
 }
 
