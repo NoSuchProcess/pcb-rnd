@@ -38,6 +38,8 @@ struct pcb_j2n_seg_s {
 	/* the object the segment represents; NULL for implicit connections (e.g. via) */
 	pcb_any_obj_t *obj;
 
+	unsigned crawled:1;
+
 	gdl_elem_t link_allsegs;
 };
 
@@ -72,6 +74,8 @@ typedef struct pcb_j2netmap_s {
 
 	htjunc_t juncs;            /* find junction by level:x:y */
 
+	void *user_data;           /* opaque, not touched by the lib */
+
 	/* internal */
 	pcb_board_t *pcb;
 	gdl_list_t all_segs;       /* list of all pcb_j2n_seg_t segments allocated (so they can be freed on uninit) */
@@ -84,3 +88,13 @@ typedef struct pcb_j2netmap_s {
 
 int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb);
 int pcb_map_j2nets_uninit(pcb_j2netmap_t *map);
+
+
+typedef struct pcb_j2nets_crawl_s {
+	void (*twonet_begin)(pcb_j2netmap_t *map);
+	void (*twonet_obj)(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_bool reversed);
+	void (*twonet_end)(pcb_j2netmap_t *map);
+} pcb_j2nets_crawl_t;
+
+int pcb_map_j2nets_crawl(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr);
+

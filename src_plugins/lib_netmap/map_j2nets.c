@@ -354,6 +354,53 @@ int pcb_map_j2nets_uninit(pcb_j2netmap_t *map)
 	return 0;
 }
 
+/*** crawl ***/
+
+RND_INLINE pcb_j2n_junc_t *seg2junc(pcb_j2n_seg_t *seg, int end)
+{
+	if (end == 0)
+		return (pcb_j2n_junc_t *)((char *)seg->jslink.parent - (char *)offsetof(pcb_j2n_junc_t, ssegs));
+
+	return (pcb_j2n_junc_t *)((char *)seg->jelink.parent - (char *)offsetof(pcb_j2n_junc_t, esegs));
+}
+
+static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pcb_j2n_seg_t *start, int end)
+{
+	pcb_j2n_junc_t *j;
+
+	if (start->crawled)
+		return;
+
+	if (cr->twonet_begin != NULL)
+		cr->twonet_begin(map);
+
+	j = seg2junc(start, end);
+	if (j->obj != NULL)
+		cr->twonet_obj(map, j->obj, 0);
+
+	if (cr->twonet_end != NULL)
+		cr->twonet_end(map);
+}
+
+
+int pcb_map_j2nets_crawl(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr)
+{
+	pcb_j2n_seg_t *s;
+	pcb_j2n_junc_t *j;
+
+	for(s = gdl_first(&map->all_segs); s != NULL; s = s->link_allsegs.next)
+		s->crawled = 0;
+
+	for(j = gdl_first(&map->all_juncs); j != NULL; j = j->link_alljuncs.next) {
+		for(s = gdl_first(&j->ssegs); s != NULL; s = s->jslink.next)
+			crawl_from_seg(map, cr, s, 0);
+		for(s = gdl_first(&j->esegs); s != NULL; s = s->jelink.next)
+			crawl_from_seg(map, cr, s, 1);
+	}
+
+	return 0;
+}
+
 
 #define HT(x) htjunc_ ## x
 #include <genht/ht.c>
