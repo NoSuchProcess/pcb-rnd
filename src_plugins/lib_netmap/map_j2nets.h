@@ -69,7 +69,6 @@ typedef pcb_j2n_junc_t * htjunc_value_t;
 
 typedef struct pcb_j2netmap_s {
 	unsigned find_rats:1;      /* config: set to 1 if rats shall be included */
-	unsigned find_floating:1;  /* include free floating nets that are not connected to any terminal */
 
 	htjunc_t juncs;            /* find junction by level:x:y */
 
