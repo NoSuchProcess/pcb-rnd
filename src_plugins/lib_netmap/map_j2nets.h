@@ -93,9 +93,9 @@ int pcb_map_j2nets_uninit(pcb_j2netmap_t *map);
 
 
 typedef struct pcb_j2nets_crawl_s {
-	void (*twonet_begin)(pcb_j2netmap_t *map);
+	void (*twonet_begin)(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc);
 	void (*twonet_obj)(pcb_j2netmap_t *map, pcb_any_obj_t *obj, int reversed); /* reversed==-1 for junction */
-	void (*twonet_end)(pcb_j2netmap_t *map);
+	void (*twonet_end)(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc);
 } pcb_j2nets_crawl_t;
 
 int pcb_map_j2nets_crawl(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr);
