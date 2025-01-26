@@ -225,6 +225,17 @@ RND_INLINE void j2net_found_arc(pcb_j2netmap_t *map, pcb_arc_t *arc)
 	seg_new(map, js, je, (pcb_any_obj_t *)arc);
 }
 
+RND_INLINE void j2net_found_rat(pcb_j2netmap_t *map, pcb_rat_t *rat)
+{
+	pcb_line_t *line = (pcb_line_t *)rat;
+	rnd_layergrp_id_t gid = -1;
+	pcb_j2n_junc_t *js, *je;
+
+	js = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point1.X, line->Point1.Y, gid, 0);
+	je = j2net_junc_add_obj(map, (pcb_any_obj_t *)line, line->Point2.X, line->Point2.Y, gid, 0);
+	seg_new(map, js, je, (pcb_any_obj_t *)line);
+}
+
 static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t *arrived_from, pcb_found_conn_type_t ctype)
 {
 	pcb_j2netmap_t *map = ctx->user_data;
@@ -234,8 +245,12 @@ static int j2net_found_cb(pcb_find_t *ctx, pcb_any_obj_t *new_obj, pcb_any_obj_t
 		case PCB_OBJ_LINE: j2net_found_line(map, (pcb_line_t *)new_obj); break;
 		case PCB_OBJ_ARC:  j2net_found_arc(map, (pcb_arc_t *)new_obj); break;
 		case PCB_OBJ_POLY:
+			TODO("handle this\n");
+			break;
+
 		case PCB_OBJ_RAT:
-			TODO("handle these\n");
+			if (map->find_rats)
+				j2net_found_rat(map, (pcb_rat_t *)new_obj); break;
 			break;
 
 		case PCB_OBJ_TEXT:
@@ -289,7 +304,8 @@ static void j2nets_find_from_all(pcb_find_t *fctx, pcb_data_t *data)
 		}
 	}
 
-	TODO("search from rats if enabled")
+	/* no need to search from rats: rats are from terminal to terminal and
+	   terminals are searched anyway */
 
 	/* recurse in subcircuits for copper objects */
 	for(subc = pcb_subclist_first(&data->subc); subc != NULL; subc = subc->link.next)
