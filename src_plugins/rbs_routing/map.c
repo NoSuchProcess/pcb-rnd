@@ -394,55 +394,6 @@ RND_INLINE int map_2nets_postproc_points(rbsr_map_t *rbs)
 	return res;
 }
 
-TODO("remove this:")
-#if 0
-RND_INLINE int map_2nets(rbsr_map_t *rbs)
-{
-	pcb_2netmap_oseg_t *seg;
-	int res = 0;
-	pcb_layer_t *ly = pcb_get_layer(rbs->pcb->Data, rbs->lid);
-	rnd_layergrp_id_t my_grp = ly->meta.real.grp;
-
-	for(seg = rbs->twonets.osegs; seg != NULL; seg = seg->next) {
-		long n;
-		grbs_2net_t *tn;
-		double rcop, rclr, copper, clearance;
-
-		if (seg->objs.used <= 1)
-			continue;
-
-		rnd_trace("net %p\n", seg->net);
-
-		/* figure copper and clearance size for this two-net */
-		copper = clearance = 0;
-		for(n = 1; n < seg->objs.used-1; n++) {
-			pcb_2netmap_obj_t *obj = seg->objs.array[n];
-		}
-
-		/* map arcs and lines into a sequence */
-		tn = grbs_2net_new(&rbs->grbs, copper, clearance);
-		res |= map_2nets_incident(rbs, tn, seg->objs.array[0], &prevarc, &prevline);
-		for(n = 1; n < seg->objs.used-1; n++) {
-			pcb_2netmap_obj_t *obj = seg->objs.array[n];
-			char typec = '?';
-			if (obj->o.any.type == PCB_OBJ_LINE) typec = 'L';
-			else if (obj->o.any.type == PCB_OBJ_ARC) typec = 'A';
-			rnd_trace(" obj=%c:%p orig=%p %ld\n", typec, obj, obj->orig, obj->orig == NULL ? 0 : obj->orig->ID);
-			res |= map_2nets_intermediate(rbs, tn, seg->objs.array[n-1], seg->objs.array[n], &prevarc, &prevline);
-		}
-		res |= map_2nets_incident(rbs, tn, seg->objs.array[seg->objs.used-1], &prevarc, &prevline);
-		res |= tn_postproc(rbs, tn);
-
-		rnd_trace(" res=%d\n", res);
-		skip:;
-	}
-
-	res |= map_2nets_postproc_points(rbs);
-
-	return res;
-}
-#endif
-
 typedef struct j2n_ctx_s {
 	rbsr_map_t *rbs;
 	grbs_2net_t *tn;
