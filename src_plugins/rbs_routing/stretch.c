@@ -55,10 +55,10 @@ static int coll_ingore_tn_point(grbs_t *grbs, grbs_2net_t *tn, grbs_point_t *p)
 
 RND_INLINE void schedule_remove(rbsr_stretch_t *rbss, void *user_data)
 {
-	pcb_2netmap_obj_t *obj = user_data;
+	pcb_any_obj_t *obj = user_data;
 
-	if (obj->orig != NULL)
-		htpp_set(&rbss->removes, obj->orig, NULL);
+	if (obj != NULL)
+		htpp_set(&rbss->removes, obj, NULL);
 }
 
 RND_INLINE void stretch_get_addr(rbsr_stretch_t *rbss, grbs_addr_t *dst, grbs_arc_t *arc, grbs_arc_t **rem)

@@ -35,7 +35,7 @@ RND_INLINE int angeq(double a1, double a2)
 
 static int rbsr_install_line(pcb_layer_t *ly, grbs_2net_t *tn, grbs_line_t *line)
 {
-	pcb_2netmap_obj_t *obj = line->user_data;
+	pcb_any_obj_t *obj = line->user_data;
 	pcb_line_t *pl;
 	rnd_coord_t l1x = RBSR_G2R(line->x1), l1y = RBSR_G2R(line->y1);
 	rnd_coord_t l2x = RBSR_G2R(line->x2), l2y = RBSR_G2R(line->y2);
@@ -60,7 +60,7 @@ static int rbsr_install_line(pcb_layer_t *ly, grbs_2net_t *tn, grbs_line_t *line
 		pcb_undo_add_obj_to_create(PCB_OBJ_LINE, ly, pl, pl);
 	}
 	else {
-		pl = obj->orig;
+		pl = obj;
 		assert(pl->type == PCB_OBJ_LINE);
 
 		/* don't touch lines that have no change */
@@ -78,7 +78,7 @@ static int rbsr_install_line(pcb_layer_t *ly, grbs_2net_t *tn, grbs_line_t *line
 
 static int rbsr_install_arc(pcb_layer_t *ly, grbs_2net_t *tn, grbs_arc_t *arc)
 {
-	pcb_2netmap_obj_t *obj = arc->user_data;
+	pcb_any_obj_t *obj = arc->user_data;
 	pcb_arc_t *pa;
 	double sa, da;
 	rnd_coord_t cx, cy, r;
@@ -113,7 +113,7 @@ static int rbsr_install_arc(pcb_layer_t *ly, grbs_2net_t *tn, grbs_arc_t *arc)
 		int match_cent, match_radi, match_ang1, match_ang2;
 		rnd_coord_t *new_cx = NULL, *new_cy = NULL, *new_r = NULL;
 
-		pa = obj->orig;
+		pa = obj;
 		assert(pa->type == PCB_OBJ_ARC);
 
 		/* figure which parameters match */

@@ -169,15 +169,15 @@ static int bind_prev_line(rbsr_map_t *rbs, grbs_arc_t **prevarc, grbs_line_t **p
 }
 
 
-static int map_2nets_incident(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_2netmap_obj_t *obj, grbs_arc_t **prevarc, grbs_line_t **prevline)
+static int map_2nets_incident(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_t *obj, grbs_arc_t **prevarc, grbs_line_t **prevline)
 {
 	grbs_arc_t *a;
 	grbs_point_t *pt;
 
-	if (obj->orig == NULL)
+	if (obj == NULL)
 		return -2;
 
-	pt = htpp_get(&rbs->term4incident, obj->orig);
+	pt = htpp_get(&rbs->term4incident, obj);
 	if (pt == NULL)
 		return -4;
 
@@ -233,27 +233,26 @@ grbs_point_t *rbsr_find_point_thick(rbsr_map_t *rbs, rnd_coord_t cx, rnd_coord_t
 	return rbsr_find_point_(rbs, cx, cy, RND_COORD_MAX, delta);
 }
 
-static int map_2nets_intermediate(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_2netmap_obj_t *prev, pcb_2netmap_obj_t *obj, grbs_arc_t **prevarc, grbs_line_t **prevline)
+static int map_2nets_intermediate(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_t *prev, pcb_any_obj_t *obj, grbs_arc_t **prevarc, grbs_line_t **prevline)
 {
 	grbs_arc_t *a;
 	grbs_point_t *pt;
 	pcb_arc_t *arc;
 	double r, da, sa;
 
-	switch(obj->o.any.type) {
+	switch(obj->type) {
 		case PCB_OBJ_LINE:
-			if ((prev != NULL) && (prev->o.any.type == PCB_OBJ_LINE))
+			if ((prev != NULL) && (prev->type == PCB_OBJ_LINE))
 				return -8;
 			*prevline = grbs_line_new(&rbs->grbs);
 			(*prevline)->user_data = obj;
-			if (obj->orig != NULL)
-				htpp_set(&rbs->robj2grbs, obj->orig, *prevline);
+			htpp_set(&rbs->robj2grbs, obj, *prevline);
 			break;
 		case PCB_OBJ_ARC:
-			if ((prev != NULL) && (prev->o.any.type == PCB_OBJ_ARC))
+			if ((prev != NULL) && (prev->type == PCB_OBJ_ARC))
 				return -16;
 
-			arc = (pcb_arc_t *)obj->orig;
+			arc = (pcb_arc_t *)obj;
 			if (arc == NULL)
 				return -32;
 
@@ -271,8 +270,7 @@ static int map_2nets_intermediate(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_2netmap_
 			   in this case swap arc orientation */
 			if (*prevline != NULL) {
 				double e2x, e2y, l1x, l1y, l2x, l2y, ea;
-				pcb_2netmap_obj_t *lineo = (*prevline)->user_data;
-				pcb_line_t *line = (pcb_line_t *)lineo->orig;
+				pcb_line_t *line = (*prevline)->user_data;
 
 				assert(line->type == PCB_OBJ_LINE);
 
@@ -396,6 +394,8 @@ RND_INLINE int map_2nets_postproc_points(rbsr_map_t *rbs)
 	return res;
 }
 
+TODO("remove this:")
+#if 0
 RND_INLINE int map_2nets(rbsr_map_t *rbs)
 {
 	pcb_2netmap_oseg_t *seg;
@@ -406,8 +406,6 @@ RND_INLINE int map_2nets(rbsr_map_t *rbs)
 	for(seg = rbs->twonets.osegs; seg != NULL; seg = seg->next) {
 		long n;
 		grbs_2net_t *tn;
-		grbs_arc_t *prevarc = NULL;
-		grbs_line_t *prevline = NULL;
 		double rcop, rclr, copper, clearance;
 
 		if (seg->objs.used <= 1)
@@ -419,42 +417,6 @@ RND_INLINE int map_2nets(rbsr_map_t *rbs)
 		copper = clearance = 0;
 		for(n = 1; n < seg->objs.used-1; n++) {
 			pcb_2netmap_obj_t *obj = seg->objs.array[n];
-			if ((obj->o.any.type == PCB_OBJ_LINE) && (obj->orig != NULL)) {
-				pcb_line_t *line = (pcb_line_t *)obj->orig;
-
-				if ((line->parent.layer != NULL) && !line->parent.layer->is_bound)
-					if (line->parent.layer->meta.real.grp != my_grp)
-						goto skip; /* do not map twonets on other layers */
-
-				rcop = RBSR_R2G(line->Thickness/2);
-				rclr = RBSR_R2G(line->Clearance/2);
-				if (copper == 0) {
-					copper = rcop;
-					clearance = rclr;
-				}
-				else {
-					if ((rcop != copper) || (rclr != clearance))
-						rnd_message(RND_MSG_ERROR, "rbs_routing: two-net with variable thickness or clearance\n");
-				}
-			}
-			else if ((obj->o.any.type == PCB_OBJ_ARC) && (obj->orig != NULL)) {
-				pcb_arc_t *arc = (pcb_arc_t *)obj->orig;
-
-				if ((arc->parent.layer != NULL) && !arc->parent.layer->is_bound)
-					if (arc->parent.layer->meta.real.grp != my_grp)
-						goto skip; /* do not map twonets on other layers */
-
-				rcop = RBSR_R2G(arc->Thickness/2);
-				rclr = RBSR_R2G(arc->Clearance/2);
-				if (copper == 0) {
-					copper = rcop;
-					clearance = rclr;
-				}
-				else {
-					if ((rcop != copper) || (rclr != clearance))
-						rnd_message(RND_MSG_ERROR, "rbs_routing: two-net with variable thickness or clearance\n");
-				}
-			}
 		}
 
 		/* map arcs and lines into a sequence */
@@ -479,6 +441,99 @@ RND_INLINE int map_2nets(rbsr_map_t *rbs)
 
 	return res;
 }
+#endif
+
+typedef struct j2n_ctx_s {
+	rbsr_map_t *rbs;
+	grbs_2net_t *tn;
+	grbs_arc_t *prevarc;
+	grbs_line_t *prevline;
+	pcb_any_obj_t *prev_obj;
+	int err;
+} j2n_ctx_t;
+
+/* register and verify line and arc object copper width and clearance for current
+   2net being built in j2ctx */
+RND_INLINE void j2update_copper_clearance(j2n_ctx_t *j2ctx, pcb_any_obj_t *obj)
+{
+	double rcop, rclr;
+
+	if (obj->type == PCB_OBJ_LINE) {
+		pcb_line_t *line = (pcb_line_t *)obj;
+
+		rcop = RBSR_R2G(line->Thickness/2);
+		rclr = RBSR_R2G(line->Clearance/2);
+		if (j2ctx->tn->copper == 0) {
+			j2ctx->tn->copper = rcop;
+			j2ctx->tn->clearance = rclr;
+		}
+		else {
+			if ((rcop != j2ctx->tn->copper) || (rclr != j2ctx->tn->clearance))
+				rnd_message(RND_MSG_ERROR, "rbs_routing: two-net with variable thickness or clearance\n");
+		}
+	}
+	else if (obj->type == PCB_OBJ_ARC) {
+		pcb_arc_t *arc = (pcb_arc_t *)obj;
+
+		rcop = RBSR_R2G(arc->Thickness/2);
+		rclr = RBSR_R2G(arc->Clearance/2);
+		if (j2ctx->tn->copper == 0) {
+			j2ctx->tn->copper = rcop;
+			j2ctx->tn->clearance = rclr;
+		}
+		else {
+			if ((rcop != j2ctx->tn->copper) || (rclr != j2ctx->tn->clearance))
+				rnd_message(RND_MSG_ERROR, "rbs_routing: two-net with variable thickness or clearance\n");
+		}
+	}
+}
+
+static void map2nets_begin(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
+{
+	j2n_ctx_t *j2ctx = map->user_data;
+
+	j2ctx->tn = grbs_2net_new(&j2ctx->rbs->grbs, 0, 0);
+	j2ctx->prevarc = NULL;
+	j2ctx->prevline = NULL;
+	j2ctx->prev_obj = NULL;
+	j2ctx->err = 0;
+}
+
+
+static void map2nets_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, int reversed, pcb_j2n_junc_t *incident_junc)
+{
+	j2n_ctx_t *j2ctx = map->user_data;
+
+	j2update_copper_clearance(j2ctx, obj);
+
+	if (incident_junc != NULL)
+		j2ctx->err |= map_2nets_incident(j2ctx->rbs, j2ctx->tn, obj, &j2ctx->prevarc, &j2ctx->prevline);
+	else
+		j2ctx->err |= map_2nets_intermediate(j2ctx->rbs, j2ctx->tn, j2ctx->prev_obj, obj, &j2ctx->prevarc, &j2ctx->prevline);
+
+	j2ctx->prev_obj = obj;
+}
+
+static void map2nets_end(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
+{
+}
+
+
+RND_INLINE int map_2nets(rbsr_map_t *rbs)
+{
+	static const pcb_j2nets_crawl_t cr = {map2nets_begin, map2nets_obj, map2nets_end};
+	j2n_ctx_t j2ctx = {0};
+	int res;
+
+	j2ctx.rbs = rbs;
+	rbs->j2nets.user_data = &j2ctx;
+	res = pcb_map_j2nets_crawl(&rbs->j2nets, &cr);
+
+	TODO("free j2ctx fields");
+
+	return res;
+}
+
 
 grbs_rtree_dir_t draw_point(void *cl, void *obj, const grbs_rtree_box_t *box)
 {
@@ -618,15 +673,9 @@ int rbsr_map_pcb(rbsr_map_t *dst, pcb_board_t *pcb, rnd_layer_id_t lid)
 		return -1;
 	}
 
-	dst->twonets.find_floating = 1;
-	if (pcb_map_2nets_init(&dst->twonets, pcb) != 0) {
+	dst->j2nets.find_rats = 0;
+	if (pcb_map_j2nets_init(&dst->j2nets, pcb) != 0) {
 		rnd_msg_error("rbs_routing: failed to map 2-nets\n");
-		return -1;
-	}
-
-	if (dst->twonets.junc_at != NULL) {
-		rnd_msg_error("rbs_routing: failed to map 2-nets: there's a junction at object #%ld\n", dst->twonets.junc_at->ID);
-		pcb_map_2nets_uninit(&dst->twonets);
 		return -1;
 	}
 
@@ -656,7 +705,7 @@ void rbsr_map_uninit(rbsr_map_t *dst)
 
 	htpp_uninit(&dst->term4incident);
 	htpp_uninit(&dst->robj2grbs);
-	pcb_map_2nets_uninit(&dst->twonets);
+	pcb_map_j2nets_uninit(&dst->j2nets);
 	dst->pcb = NULL;
 	dst->lid = -1;
 

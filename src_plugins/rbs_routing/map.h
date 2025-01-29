@@ -2,7 +2,7 @@
 
 #include "layer.h"
 
-#include "../src_plugins/lib_netmap/map_2nets.h"
+#include "../src_plugins/lib_netmap/map_j2nets.h"
 
 /* undo leftover from librnd's own rtree before including grbs' rtree */
 #undef RTR
@@ -21,7 +21,7 @@ typedef struct rbsr_map_s {
 	htpp_t term4incident;  /* key: pcb_any_obj_t *; value: grbs_point_t *; grbs point to use for incident lines string/ending at each terminal */
 	htpp_t robj2grbs;      /* key: pcb_any_obj_t *; value: grbs_arc_t * or grbs_line_t *;  pcb-rnd routing object (line/arc) to grbs object */
 
-	pcb_2netmap_t twonets;
+	pcb_j2netmap_t j2nets;
 
 	pcb_layer_t *ui_layer;
 
