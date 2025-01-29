@@ -443,10 +443,10 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 		cr->twonet_begin(map, j);
 
 	if (j->obj != NULL)
-		cr->twonet_obj(map, j->obj, -1);
+		cr->twonet_obj(map, j->obj, -1, j);
 
 	for(s = start;;) {
-		cr->twonet_obj(map, s->obj, (end != 0));
+		cr->twonet_obj(map, s->obj, (end != 0), NULL);
 
 		/* jump to other end of the segment */
 		end = !end;
@@ -457,7 +457,7 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 		if (!junc_is_virtual(j)) {
 			/* a real junction - terminates two-net; report junction */
 			if (j->obj != NULL)
-				cr->twonet_obj(map, j->obj, -1);
+				cr->twonet_obj(map, j->obj, -1, j);
 			TODO("else: report virtual junction");
 			break;
 		}
