@@ -72,11 +72,14 @@ typedef pcb_j2n_junc_t * htjunc_value_t;
 
 
 typedef struct pcb_j2netmap_s {
-	unsigned find_rats:1;      /* config: set to 1 if rats shall be included */
-
-	htjunc_t juncs;            /* find junction by level:x:y */
+	/* configuration */
+	unsigned find_rats:1;      /* set to 1 if rats shall be included */
+	unsigned grbs_law:1;       /* emit grbs-compatible twonets of point-line-arc-line-arc...-line-point */
 
 	void *user_data;           /* opaque, not touched by the lib */
+
+	/* state */
+	htjunc_t juncs;            /* find junction by level:x:y */
 
 	/* internal */
 	pcb_board_t *pcb;
@@ -95,6 +98,7 @@ int pcb_map_j2nets_uninit(pcb_j2netmap_t *map);
 typedef struct pcb_j2nets_crawl_s {
 	void (*twonet_begin)(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc);
 	void (*twonet_obj)(pcb_j2netmap_t *map, pcb_any_obj_t *obj, int reversed, pcb_j2n_junc_t *incident_junc); /* reversed==-1 for junction */
+	void (*twonet_vjunct)(pcb_j2netmap_t *map, pcb_any_obj_t *obj, pcb_j2n_junc_t *junc); /* a virtual junction is when a two-net ends at a line or arc end (floating net or line-line split); obj is the current two-net object whose endpoint it is on */
 	void (*twonet_end)(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc);
 } pcb_j2nets_crawl_t;
 

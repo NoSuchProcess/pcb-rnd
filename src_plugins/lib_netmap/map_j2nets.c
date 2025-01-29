@@ -429,6 +429,7 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 {
 	pcb_j2n_junc_t *j;
 	pcb_j2n_seg_t *s;
+	pcb_any_obj_t *prev_obj = NULL;
 
 	if (start->crawled)
 		return;
@@ -446,6 +447,29 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 		cr->twonet_obj(map, j->obj, -1, j);
 
 	for(s = start;;) {
+		if (map->grbs_law && (prev_obj != NULL)) {
+			if (prev_obj->type == s->obj->type) {
+				if (s->obj->type == PCB_OBJ_LINE) {
+					/* line-line: break the two-net at the junction */
+
+					if (cr->twonet_vjunct != NULL)
+						cr->twonet_vjunct(map, prev_obj, j);
+					if (cr->twonet_end != NULL)
+						cr->twonet_end(map, j);
+					if (cr->twonet_begin != NULL)
+						cr->twonet_begin(map, j);
+					if (cr->twonet_vjunct != NULL)
+						cr->twonet_vjunct(map, s->obj, j);
+				}
+				if (s->obj->type == PCB_OBJ_ARC) {
+					rnd_message(RND_MSG_ERROR, "j2net map error: arc-arc intersection\n");
+					map->error = 1;
+					return;
+				}
+			}
+		}
+		prev_obj = s->obj;
+
 		cr->twonet_obj(map, s->obj, (end != 0), NULL);
 
 		/* jump to other end of the segment */
@@ -454,6 +478,7 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 		s->crawled = 1;
 		j = seg2junc(s, end);
 /*		rnd_trace("_ seg hop #%ld to junc obj #%ld\n", s->obj->ID, j->obj == NULL ? -1 : j->obj->ID);*/
+
 		if (!junc_is_virtual(j)) {
 			/* a real junction - terminates two-net; report junction */
 			if (j->obj != NULL)
@@ -461,6 +486,7 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 			TODO("else: report virtual junction");
 			break;
 		}
+
 
 		s = junc_other_seg(j, s, &end);
 		if (s == NULL) {
