@@ -445,6 +445,9 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 
 	if (j->obj != NULL)
 		cr->twonet_obj(map, j->obj, -1, j);
+	else if (cr->twonet_vjunct != NULL)
+		cr->twonet_vjunct(map, s->obj, j);
+
 
 	for(s = start;;) {
 		if (map->grbs_law && (prev_obj != NULL)) {
@@ -483,7 +486,8 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 			/* a real junction - terminates two-net; report junction */
 			if (j->obj != NULL)
 				cr->twonet_obj(map, j->obj, -1, j);
-			TODO("else: report virtual junction");
+			else if (cr->twonet_vjunct != NULL)
+				cr->twonet_vjunct(map, s->obj, j);
 			break;
 		}
 
@@ -491,7 +495,8 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 		s = junc_other_seg(j, s, &end);
 		if (s == NULL) {
 			/* junction with a single object: end of twonet */
-			TODO("else: report virtual junction");
+			if (cr->twonet_vjunct != NULL)
+				cr->twonet_vjunct(map, s->obj, j);
 			break;
 		}
 	}
