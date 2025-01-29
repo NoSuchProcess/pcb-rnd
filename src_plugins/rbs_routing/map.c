@@ -447,7 +447,6 @@ static void map2nets_begin(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
 	j2ctx->prevarc = NULL;
 	j2ctx->prevline = NULL;
 	j2ctx->prev_obj = NULL;
-	j2ctx->err = 0;
 }
 
 
@@ -480,6 +479,7 @@ RND_INLINE int map_2nets(rbsr_map_t *rbs)
 	rbs->j2nets.user_data = &j2ctx;
 	res = pcb_map_j2nets_crawl(&rbs->j2nets, &cr);
 	res |= map_2nets_postproc_points(rbs);
+	res |= j2ctx.err;
 
 	TODO("free j2ctx fields");
 
