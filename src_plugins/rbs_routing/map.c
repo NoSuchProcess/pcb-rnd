@@ -528,6 +528,7 @@ RND_INLINE int map_2nets(rbsr_map_t *rbs)
 	j2ctx.rbs = rbs;
 	rbs->j2nets.user_data = &j2ctx;
 	res = pcb_map_j2nets_crawl(&rbs->j2nets, &cr);
+	res |= map_2nets_postproc_points(rbs);
 
 	TODO("free j2ctx fields");
 
