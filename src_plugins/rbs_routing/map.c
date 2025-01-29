@@ -453,15 +453,12 @@ static void map2nets_begin(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
 	j2ctx->prevarc = NULL;
 	j2ctx->prevline = NULL;
 	j2ctx->prev_obj = NULL;
-rnd_trace("map2nets BEGIN\n");
 }
 
 
 static void map2nets_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, int reversed, pcb_j2n_junc_t *incident_junc)
 {
 	j2n_ctx_t *j2ctx = map->user_data;
-
-rnd_trace("map2nets OBJ\n");
 
 	j2update_copper_clearance(j2ctx, obj);
 
@@ -478,8 +475,6 @@ static void map2nets_vjunct(pcb_j2netmap_t *map, pcb_any_obj_t *obj, pcb_j2n_jun
 	grbs_point_t *pt = junc->user_data;
 	j2n_ctx_t *j2ctx = map->user_data;
 
-rnd_trace("map2nets VJUNC\n");
-
 	if (pt == NULL) {
 		/* add the center point for incident lines */
 		pt = grbs_point_new(&j2ctx->rbs->grbs, RBSR_R2G(junc->key->x), RBSR_R2G(junc->key->y), j2ctx->tn->copper, j2ctx->tn->clearance);
@@ -493,7 +488,6 @@ rnd_trace("map2nets VJUNC\n");
 
 static void map2nets_end(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
 {
-rnd_trace("map2nets END\n");
 }
 
 
