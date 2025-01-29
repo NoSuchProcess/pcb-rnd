@@ -60,6 +60,8 @@ struct pcb_j2n_junc_s {
 	pcb_j2n_junc_t *split_next; /* cyclic list if the same ->obj has multiple junctions, e.g. multiple layers of a via, multiple points of a poly */
 
 	gdl_elem_t link_alljuncs;
+
+	void *user_data;
 };
 
 /* hash instance */
