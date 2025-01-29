@@ -169,17 +169,9 @@ static int bind_prev_line(rbsr_map_t *rbs, grbs_arc_t **prevarc, grbs_line_t **p
 }
 
 
-static int map_2nets_incident(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_t *obj, grbs_arc_t **prevarc, grbs_line_t **prevline)
+static int map_2nets_mkincident(rbsr_map_t *rbs, grbs_2net_t *tn, grbs_point_t *pt, pcb_any_obj_t *obj, grbs_arc_t **prevarc, grbs_line_t **prevline)
 {
 	grbs_arc_t *a;
-	grbs_point_t *pt;
-
-	if (obj == NULL)
-		return -2;
-
-	pt = htpp_get(&rbs->term4incident, obj);
-	if (pt == NULL)
-		return -4;
 
 	a = grbs_arc_new(&rbs->grbs, pt, 0, 0, 0, 0);
 	gdl_append(&tn->arcs, a, link_2net);
@@ -189,6 +181,20 @@ static int map_2nets_incident(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_t *o
 	bind_prev_line(rbs, prevarc, prevline, a);
 
 	return 0;
+}
+
+static int map_2nets_incident(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_t *obj, grbs_arc_t **prevarc, grbs_line_t **prevline)
+{
+	grbs_point_t *pt;
+
+	if (obj == NULL)
+		return -2;
+
+	pt = htpp_get(&rbs->term4incident, obj);
+	if (pt == NULL)
+		return -4;
+
+	return map_2nets_mkincident(rbs, tn, pt, obj, prevarc, prevline);
 }
 
 /* How far the target point could be, +- manhattan distance */
@@ -447,12 +453,15 @@ static void map2nets_begin(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
 	j2ctx->prevarc = NULL;
 	j2ctx->prevline = NULL;
 	j2ctx->prev_obj = NULL;
+rnd_trace("map2nets BEGIN\n");
 }
 
 
 static void map2nets_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, int reversed, pcb_j2n_junc_t *incident_junc)
 {
 	j2n_ctx_t *j2ctx = map->user_data;
+
+rnd_trace("map2nets OBJ\n");
 
 	j2update_copper_clearance(j2ctx, obj);
 
@@ -464,14 +473,33 @@ static void map2nets_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, int reversed, 
 	j2ctx->prev_obj = obj;
 }
 
+static void map2nets_vjunct(pcb_j2netmap_t *map, pcb_any_obj_t *obj, pcb_j2n_junc_t *junc)
+{
+	grbs_point_t *pt = junc->user_data;
+	j2n_ctx_t *j2ctx = map->user_data;
+
+rnd_trace("map2nets VJUNC\n");
+
+	if (pt == NULL) {
+		/* add the center point for incident lines */
+		pt = grbs_point_new(&j2ctx->rbs->grbs, RBSR_R2G(junc->key->x), RBSR_R2G(junc->key->y), j2ctx->tn->copper, j2ctx->tn->clearance);
+		junc->user_data = pt;
+	}
+
+	/* finish at incident pt */
+	map_2nets_mkincident(j2ctx->rbs, j2ctx->tn, pt, obj, &j2ctx->prevarc, &j2ctx->prevline);
+}
+
+
 static void map2nets_end(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
 {
+rnd_trace("map2nets END\n");
 }
 
 
 RND_INLINE int map_2nets(rbsr_map_t *rbs)
 {
-	static const pcb_j2nets_crawl_t cr = {map2nets_begin, map2nets_obj, map2nets_end};
+	static const pcb_j2nets_crawl_t cr = {map2nets_begin, map2nets_obj, map2nets_vjunct, map2nets_end};
 	j2n_ctx_t j2ctx = {0};
 	int res;
 
@@ -626,6 +654,8 @@ int rbsr_map_pcb(rbsr_map_t *dst, pcb_board_t *pcb, rnd_layer_id_t lid)
 	}
 
 	dst->j2nets.find_rats = 0;
+	dst->j2nets.grbs_law = 1;
+
 	if (pcb_map_j2nets_init(&dst->j2nets, pcb) != 0) {
 		rnd_msg_error("rbs_routing: failed to map 2-nets\n");
 		return -1;
