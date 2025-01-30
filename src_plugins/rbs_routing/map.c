@@ -179,6 +179,7 @@ static int map_2nets_mkincident(rbsr_map_t *rbs, grbs_2net_t *tn, grbs_point_t *
 	a->in_use = 1;
 
 	bind_prev_line(rbs, prevarc, prevline, a);
+	grbs_inc_ang_update(&rbs->grbs, a);
 
 	return 0;
 }
