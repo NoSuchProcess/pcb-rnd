@@ -312,6 +312,8 @@ static void j2nets_find_from_all(pcb_find_t *fctx, pcb_data_t *data)
 	pcb_subc_t *subc;
 	rnd_layer_id_t lid;
 
+	pcb_data_dynflag_clear(data, fctx->mark);
+
 	for(ps = padstacklist_first(&data->padstack); ps != NULL; ps = ps->link.next)
 		j2nets_find_from_obj(fctx, data, (pcb_any_obj_t *)ps);
 
@@ -336,6 +338,9 @@ static void j2nets_find_from_all(pcb_find_t *fctx, pcb_data_t *data)
 	/* recurse in subcircuits for copper objects */
 	for(subc = pcb_subclist_first(&data->subc); subc != NULL; subc = subc->link.next)
 		j2nets_find_from_all(fctx, subc->data);
+
+
+	pcb_data_dynflag_clear(data, fctx->mark);
 }
 
 int pcb_map_j2nets_init(pcb_j2netmap_t *map, pcb_board_t *pcb)
