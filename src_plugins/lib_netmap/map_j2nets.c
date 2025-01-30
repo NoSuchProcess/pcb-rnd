@@ -126,7 +126,7 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 		htjunc_insert(&map->juncs, key, j);
 
 		e = htjunc_getentry(&map->juncs, key);
-		j->key = &e->key;
+		memcpy(&j->key, &e->key, sizeof(e->key));
 
 		if (set_junc_obj) {
 			j->obj = obj;

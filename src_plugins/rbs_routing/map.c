@@ -477,7 +477,7 @@ static void map2nets_vjunct(pcb_j2netmap_t *map, pcb_any_obj_t *obj, pcb_j2n_jun
 
 	if (pt == NULL) {
 		/* add the center point for incident lines */
-		pt = grbs_point_new(&j2ctx->rbs->grbs, RBSR_R2G(junc->key->x), RBSR_R2G(junc->key->y), j2ctx->tn->copper, j2ctx->tn->clearance);
+		pt = grbs_point_new(&j2ctx->rbs->grbs, RBSR_R2G(junc->key.x), RBSR_R2G(junc->key.y), j2ctx->tn->copper, j2ctx->tn->clearance);
 		junc->user_data = pt;
 	}
 

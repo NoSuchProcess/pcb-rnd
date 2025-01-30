@@ -49,7 +49,7 @@ struct pcb_j2n_jkey_s {
 };
 
 struct pcb_j2n_junc_s {
-	pcb_j2n_jkey_t *key; /* points into the juncs hash table */
+	pcb_j2n_jkey_t key;
 	rnd_coord_t copdia;  /* maximum diameter (copper only) */
 	rnd_coord_t clrdia;  /* maximum clearance diameter */
 
