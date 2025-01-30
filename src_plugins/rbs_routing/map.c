@@ -179,7 +179,6 @@ static int map_2nets_mkincident(rbsr_map_t *rbs, grbs_2net_t *tn, grbs_point_t *
 	a->in_use = 1;
 
 	bind_prev_line(rbs, prevarc, prevline, a);
-	grbs_inc_ang_update(&rbs->grbs, a);
 
 	return 0;
 }
@@ -489,6 +488,8 @@ static void map2nets_vjunct(pcb_j2netmap_t *map, pcb_any_obj_t *obj, pcb_j2n_jun
 
 static void map2nets_end(pcb_j2netmap_t *map, pcb_j2n_junc_t *junc)
 {
+	j2n_ctx_t *j2ctx = map->user_data;
+	tn_postproc(j2ctx->rbs, j2ctx->tn);
 }
 
 
