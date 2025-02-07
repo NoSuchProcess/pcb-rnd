@@ -666,6 +666,7 @@ int rbsr_map_pcb(rbsr_map_t *dst, pcb_board_t *pcb, rnd_layer_id_t lid)
 	res = map_pstks(dst, pcb->Data);
 	res |= map_subc_child(dst, pcb->Data);
 	res |= map_2nets(dst);
+	res |= grbs_sanity(&dst->grbs, 0);
 
 
 	setup_ui_layer(dst);
