@@ -732,3 +732,17 @@ void rbsr_map_debug_dump(rbsr_map_t *rbs, const char *fn)
 	fclose(f);
 }
 
+
+void rbsr_map_debug_save_test(rbsr_map_t *rbs, const char *fn)
+{
+	FILE *f = rnd_fopen(&rbs->pcb->hidlib, fn, "w");
+	if (f == NULL) {
+		rnd_message(RND_MSG_ERROR, "Failed to open debug output '%s' for write\n", fn);
+		return;
+	}
+
+	grbs_dump_test(&rbs->grbs, f, 0.001);
+
+	fclose(f);
+}
+

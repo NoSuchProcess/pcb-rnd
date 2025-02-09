@@ -40,6 +40,7 @@ int rbsr_seq_begin_at(rbsr_seq_t *rbsq, pcb_board_t *pcb, rnd_layer_id_t lid, rn
 
 	rbsr_map_debug_draw(&rbsq->map, "rbsq1.svg");
 	rbsr_map_debug_dump(&rbsq->map, "rbsq1.dump");
+	rbsr_map_debug_save_test(&rbsq->map, "rbsq1.grbs");
 
 	rbsq->map.grbs.user_data = rbsq;
 #if 0

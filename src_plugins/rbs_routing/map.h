@@ -40,6 +40,7 @@ void rbsr_map_uninit(rbsr_map_t *dst);
 
 void rbsr_map_debug_draw(rbsr_map_t *rbs, const char *fn);
 void rbsr_map_debug_dump(rbsr_map_t *rbs, const char *fn);
+void rbsr_map_debug_save_test(rbsr_map_t *rbs, const char *fn);
 
 /*** utility ***/
 
