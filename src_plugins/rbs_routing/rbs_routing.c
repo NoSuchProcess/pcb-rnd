@@ -79,22 +79,6 @@ static fgw_error_t pcb_act_RbsStretch(fgw_arg_t *res, int argc, fgw_arg_t *argv)
 		rnd_coord_t dx;
 
 		rbsr_stretch_line_begin(&rbss, pcb, l, x, y);
-#if 1
-#if 1
-		for(dx = RND_MM_TO_COORD(0.1); dx < RND_MM_TO_COORD(6); dx += RND_MM_TO_COORD(0.2)) {
-			rbsr_stretch_line_to_coords(&rbss, x - dx, y);
-			rnd_gui->invalidate_all(rnd_gui);
-			rnd_gui->iterate(rnd_gui);
-			usleep(100000);
-		}
-#else
-		/* collision at 5 */
-		dx = RND_MM_TO_COORD(5);
-		rbsr_stretch_line_to_coords(&rbss, x - dx, y);
-#endif
-
-		rbsr_stretch_line_end(&rbss);
-#endif
 	}
 	else {
 		rnd_message(RND_MSG_ERROR, "Failed to find a line or arc at that location\n");
