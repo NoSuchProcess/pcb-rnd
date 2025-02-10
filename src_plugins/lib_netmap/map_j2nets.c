@@ -451,7 +451,7 @@ static void crawl_from_seg(pcb_j2netmap_t *map, const pcb_j2nets_crawl_t *cr, pc
 	if (j->obj != NULL)
 		cr->twonet_obj(map, j->obj, -1, j);
 	else if (cr->twonet_vjunct != NULL)
-		cr->twonet_vjunct(map, s->obj, j);
+		cr->twonet_vjunct(map, start, j);
 
 
 	for(s = start;;) {
