@@ -200,11 +200,17 @@ static int rbsr_install_deleted_removed(rbsr_map_t *map, pcb_layer_t *ly)
 		switch(obj->type) {
 			case PCB_OBJ_LINE:
 				if (gline->user_data != obj) {
-					rnd_trace("REMOVE: #%ld\n", obj->ID);
+					rnd_trace("REMOVE: line #%ld\n", obj->ID);
 					pcb_remove_object(PCB_OBJ_LINE, ly, obj, obj);
 				}
 				break;
 			case PCB_OBJ_ARC:
+				/* Note: this should't happen as arcs are enlarged but not removed by grbs */
+				if (garc->user_data != obj) {
+					rnd_trace("REMOVE: arc #%ld\n", obj->ID);
+					pcb_remove_object(PCB_OBJ_ARC, ly, obj, obj);
+				}
+				break;
 			default:
 				break;
 		}
