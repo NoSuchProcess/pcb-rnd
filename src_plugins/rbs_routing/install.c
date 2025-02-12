@@ -225,7 +225,8 @@ int rbsr_install_2nets(rbsr_map_t *map, pcb_layer_t *ly)
 	int res = 0;
 
 	for(tn = gdl_first(&map->grbs.all_2nets); tn != NULL; tn = gdl_next(&map->grbs.all_2nets, tn))
-		res |= rbsr_install_2net(ly, tn);
+		if (tn->copper > 0)
+			res |= rbsr_install_2net(ly, tn);
 
 	res |= rbsr_install_deleted_removed(map, ly);
 
