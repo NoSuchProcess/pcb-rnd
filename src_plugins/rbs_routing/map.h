@@ -1,3 +1,6 @@
+#ifndef PCB_RND_RBS_ROUTING_MAP_H
+#define PCB_RND_RBS_ROUTING_MAP_H
+
 #include <genht/htpp.h>
 
 #include "layer.h"
@@ -68,3 +71,5 @@ RND_INLINE int rcrdeq(rnd_coord_t c1, rnd_coord_t c2)
 	rnd_coord_t d = c1-c2;
 	return ((d > -RCRDEQ_DELTA) && (d < +RCRDEQ_DELTA));
 }
+
+#endif
