@@ -188,6 +188,31 @@ int rbsr_install_2net(pcb_layer_t *ly, grbs_2net_t *tn)
 	return res;
 }
 
+static int rbsr_install_deleted_removed(rbsr_map_t *map, pcb_layer_t *ly)
+{
+	htpp_entry_t *e;
+
+	for(e = htpp_first(&map->robj2grbs); e != NULL; e = htpp_next(&map->robj2grbs, e)) {
+		pcb_any_obj_t *obj = e->key;
+		grbs_line_t *gline = e->value;
+		grbs_arc_t *garc = e->value;
+
+		switch(obj->type) {
+			case PCB_OBJ_LINE:
+				if (gline->user_data != obj) {
+					rnd_trace("REMOVE: #%ld\n", obj->ID);
+					pcb_remove_object(PCB_OBJ_LINE, ly, obj, obj);
+				}
+				break;
+			case PCB_OBJ_ARC:
+			default:
+				break;
+		}
+	}
+
+	return 0;
+}
+
 int rbsr_install_2nets(rbsr_map_t *map, pcb_layer_t *ly)
 {
 	grbs_2net_t *tn;
@@ -195,6 +220,8 @@ int rbsr_install_2nets(rbsr_map_t *map, pcb_layer_t *ly)
 
 	for(tn = gdl_first(&map->grbs.all_2nets); tn != NULL; tn = gdl_next(&map->grbs.all_2nets, tn))
 		res |= rbsr_install_2net(ly, tn);
+
+	res |= rbsr_install_deleted_removed(map, ly);
 
 	return res;
 }
