@@ -76,8 +76,6 @@ static fgw_error_t pcb_act_RbsStretch(fgw_arg_t *res, int argc, fgw_arg_t *argv)
 
 	if (type == PCB_OBJ_LINE) {
 		pcb_line_t *l = ptr2;
-		rnd_coord_t dx;
-
 		rbsr_stretch_line_begin(&rbss, pcb, l, x, y);
 	}
 	else {
