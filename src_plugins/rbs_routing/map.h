@@ -34,6 +34,7 @@ typedef struct rbsr_map_s {
 #define RBSR_R2G(v)  ((double)(v)/1000.0)
 #define RBSR_G2R(v)  ((rnd_coord_t)rnd_round((v)*1000.0))
 
+/* line and arc flags */
 #define RBSR_WIREFRAME_FLAG user_flg1
 #define RBSR_WIREFRAME_COPIED_BACK user_flg2
 
