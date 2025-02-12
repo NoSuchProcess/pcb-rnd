@@ -336,7 +336,7 @@ void rbsr_seq_end(rbsr_seq_t *rbsq)
 
 	/* tune existing objects and install new objects */
 	if (rbsq->used > 0)
-		rbsr_install_2net(ly, rbsq->tn);
+		rbsr_install_2nets(rbsq, ly);
 
 	rbsr_map_uninit(&rbsq->map);
 }

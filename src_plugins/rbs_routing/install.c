@@ -27,6 +27,8 @@
 
 #include "undo.h"
 
+#include "install.h"
+
 RND_INLINE int angeq(double a1, double a2)
 {
 	double d = a1 - a2;
@@ -185,3 +187,15 @@ int rbsr_install_2net(pcb_layer_t *ly, grbs_2net_t *tn)
 
 	return res;
 }
+
+int rbsr_install_2nets(rbsr_map_t *map, pcb_layer_t *ly)
+{
+	grbs_2net_t *tn;
+	int res = 0;
+
+	for(tn = gdl_first(&map->grbs.all_2nets); tn != NULL; tn = gdl_next(&map->grbs.all_2nets, tn))
+		res |= rbsr_install_2net(ly, tn);
+
+	return res;
+}
+
