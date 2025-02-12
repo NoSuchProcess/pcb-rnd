@@ -62,7 +62,7 @@ static int rbsr_install_line(pcb_layer_t *ly, grbs_2net_t *tn, grbs_line_t *line
 		pcb_undo_add_obj_to_create(PCB_OBJ_LINE, ly, pl, pl);
 	}
 	else {
-		pl = obj;
+		pl = (pcb_line_t *)obj;
 		assert(pl->type == PCB_OBJ_LINE);
 
 		/* don't touch lines that have no change */
@@ -115,7 +115,7 @@ static int rbsr_install_arc(pcb_layer_t *ly, grbs_2net_t *tn, grbs_arc_t *arc)
 		int match_cent, match_radi, match_ang1, match_ang2;
 		rnd_coord_t *new_cx = NULL, *new_cy = NULL, *new_r = NULL;
 
-		pa = obj;
+		pa = (pcb_arc_t *)obj;
 		assert(pa->type == PCB_OBJ_ARC);
 
 		/* figure which parameters match */
