@@ -47,7 +47,7 @@ RND_INLINE void make_point_from_pstk_shape(rbsr_map_t *rbs, pcb_pstk_t *ps, pcb_
 	rnd_coord_t clr = obj_pstk_get_clearance(pcb, ps, ly);
 	rnd_coord_t copdia, x, y, xc, yc;
 	grbs_line_t *line;
-	grbs_point_t *pt, *pt2, *prevpt = NULL, *firstpt = NULL;
+	grbs_point_t *pt, *pt2, *cpt;
 	grbs_2net_t *tn;
 	unsigned int tries = 0, n;
 
@@ -101,30 +101,22 @@ RND_INLINE void make_point_from_pstk_shape(rbsr_map_t *rbs, pcb_pstk_t *ps, pcb_
 			for(n = 0; n < shp->data.poly.len; n++) {
 				xc += shp->data.poly.x[n];
 				yc += shp->data.poly.y[n];
-				x = ps->x + shp->data.poly.x[n];
-				y = ps->y + shp->data.poly.y[n];
-				pt = grbs_point_new(&rbs->grbs, RBSR_R2G(x), RBSR_R2G(y), 0, RBSR_R2G(clr));
-				if (firstpt == NULL)
-					firstpt = pt;
-				if (prevpt != NULL) {
-					tn = grbs_2net_new(&rbs->grbs, copdia, RBSR_R2G(clr));
-					line = grbs_line_realize(&rbs->grbs, tn, prevpt, pt);
-					line->immutable = 1;
-				}
-				prevpt = pt;
-			}
-			if ((firstpt != NULL) && (firstpt != pt)) {
-				tn = grbs_2net_new(&rbs->grbs, copdia, RBSR_R2G(clr));
-				line = grbs_line_realize(&rbs->grbs, tn, pt, firstpt);
-				line->immutable = 1;
 			}
 
 			/* add the center point for incident lines */
 			xc = ps->x + rnd_round((double)xc/(double)shp->data.poly.len);
 			yc = ps->y + rnd_round((double)yc/(double)shp->data.poly.len);
-			pt = grbs_point_new(&rbs->grbs, RBSR_R2G(xc), RBSR_R2G(yc), RBSR_R2G(copdia/2.0), RBSR_R2G(clr));
+			cpt = grbs_point_new(&rbs->grbs, RBSR_R2G(xc), RBSR_R2G(yc), RBSR_R2G(copdia/2.0), RBSR_R2G(clr));
 			htpp_set(&rbs->term4incident, ps, pt);
 
+			for(n = 0; n < shp->data.poly.len; n++) {
+				x = ps->x + shp->data.poly.x[n];
+				y = ps->y + shp->data.poly.y[n];
+				pt = grbs_point_new(&rbs->grbs, RBSR_R2G(x), RBSR_R2G(y), 0, RBSR_R2G(clr));
+				tn = grbs_2net_new(&rbs->grbs, copdia, RBSR_R2G(clr));
+				line = grbs_line_realize(&rbs->grbs, tn, cpt, pt);
+				line->immutable = 1;
+			}
 			break;
 	}
 }
