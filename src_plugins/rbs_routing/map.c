@@ -661,6 +661,10 @@ int rbsr_map_pcb(rbsr_map_t *dst, pcb_board_t *pcb, rnd_layer_id_t lid)
 	res |= map_2nets(dst);
 	res |= grbs_sanity(&dst->grbs, 0);
 
+	rbsr_map_debug_draw(dst, "rbsq0.svg");
+	rbsr_map_debug_dump(dst, "rbsq0.dump");
+	rbsr_map_debug_save_test(dst, "rbsq0.grbs");
+
 
 	setup_ui_layer(dst);
 	ly->meta.real.vis = 0;
