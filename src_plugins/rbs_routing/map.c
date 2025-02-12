@@ -107,14 +107,14 @@ RND_INLINE void make_point_from_pstk_shape(rbsr_map_t *rbs, pcb_pstk_t *ps, pcb_
 				if (firstpt == NULL)
 					firstpt = pt;
 				if (prevpt != NULL) {
-					tn = grbs_2net_new(&rbs->grbs, copdia, clr);
+					tn = grbs_2net_new(&rbs->grbs, copdia, RBSR_R2G(clr));
 					line = grbs_line_realize(&rbs->grbs, tn, prevpt, pt);
 					line->immutable = 1;
 				}
 				prevpt = pt;
 			}
 			if ((firstpt != NULL) && (firstpt != pt)) {
-				tn = grbs_2net_new(&rbs->grbs, copdia, clr);
+				tn = grbs_2net_new(&rbs->grbs, copdia, RBSR_R2G(clr));
 				line = grbs_line_realize(&rbs->grbs, tn, pt, firstpt);
 				line->immutable = 1;
 			}
