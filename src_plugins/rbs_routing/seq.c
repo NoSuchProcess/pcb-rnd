@@ -192,7 +192,13 @@ int rbsr_seq_consider(rbsr_seq_t *rbsq, rnd_coord_t tx, rnd_coord_t ty, int *nee
 	grbs_arc_dir_t dir;
 	int refuse_incident = 0;
 
-	gslop = RBSR_R2G((double)rnd_pixel_slop*10.0);
+	gslop = (double)rnd_pixel_slop * 100;
+	if (gslop < RND_MM_TO_COORD(1))
+		gslop = RND_MM_TO_COORD(1);
+	else if (gslop > RND_MM_TO_COORD(3))
+		gslop = RND_MM_TO_COORD(3);
+
+	gslop = RBSR_R2G(gslop);
 	end = rbsr_find_point_thick(&rbsq->map, tx, ty, gslop);
 	if (end == NULL) {
 		refuse_incident = 0;
