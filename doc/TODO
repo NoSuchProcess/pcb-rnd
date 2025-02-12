@@ -7,10 +7,18 @@
 - BUG: polybool2 assert on invalid zero size polygon: bug_files/TODO/nullpoly.rp
 - BUG: bug_files/TODO/dxf_drill/*: drill color not detected properly and/or not reset [report: John Wehle ml: 6670]
 	-> when drill_fill is enabled, the copper shape is filled
+- BUG: rbs_routing:
 
 2. For later releases ===============================================================================
 - FEATURE: footprint versioning: http://repo.hu/cgi-bin/pool.cgi?project=pcb-rnd&cmd=show&node=footprint_ver
 - FEATURE: emsim-rnd (dcpower)
+- FEATURE: DRC: custom DRC ignores [report: bdale 2025-02-12 IRC]
+	- a large table of:
+		- obj ID (vs. obj ID or list of objs that all need to present in the DRC report)
+		- DRC error class
+		- what to do with it ("ignore" for now)
+		- user specified comment (reason)
+	- maybe save this in the config, design role
 - FEATURE: DRC: minimum mask bridge width check [report: John Wehle]
 	- need to use find.c to get "nets" of mask objects (including padstacks)
 	- then use the normal bloat-intersect code to see if two of them are closer than the required value
