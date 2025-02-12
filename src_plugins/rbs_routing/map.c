@@ -116,6 +116,7 @@ RND_INLINE void make_point_from_pstk_shape(rbsr_map_t *rbs, pcb_pstk_t *ps, pcb_
 				tn = grbs_2net_new(&rbs->grbs, copdia, RBSR_R2G(clr));
 				line = grbs_line_realize(&rbs->grbs, tn, cpt, pt);
 				line->immutable = 1;
+				line->RBSR_WIREFRAME_COPIED_BACK = 1; /* pretend the line is already copied back so that install.c won't create it */
 			}
 			break;
 	}
