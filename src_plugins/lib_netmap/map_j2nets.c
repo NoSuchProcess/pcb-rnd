@@ -36,15 +36,19 @@
 
 #include "map_j2nets.h"
 
+/* Overcome rounding errors; see htjunc_get_smart() */
+#define KEY_ROUND_MASK 7
+
 static unsigned htjunc_keyhash(pcb_j2n_jkey_t key)
 {
-	return jenhash(&key.x, sizeof(key.x)) ^ jenhash(&key.y, sizeof(key.y)) ^ jenhash(&key.gid, sizeof(key.gid));
+	rnd_coord_t x = key.x | KEY_ROUND_MASK, y = key.y | KEY_ROUND_MASK;
+	return jenhash(&x, sizeof(x)) ^ jenhash(&y, sizeof(y)) ^ jenhash(&key.gid, sizeof(key.gid));
 }
 
 static int htjunc_keyeq(pcb_j2n_jkey_t keya, pcb_j2n_jkey_t keyb)
 {
-	if (keya.x != keyb.x) return 0;
-	if (keya.y != keyb.y) return 0;
+	if ((keya.x | KEY_ROUND_MASK) != (keyb.x | KEY_ROUND_MASK)) return 0;
+	if ((keya.y | KEY_ROUND_MASK) != (keyb.y | KEY_ROUND_MASK)) return 0;
 	if (keya.gid != keyb.gid) return 0;
 	return 1;
 }
@@ -100,15 +104,45 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_bump_size(pcb_j2n_junc_t *j, rnd_coord_t c
 	return j;
 }
 
+/* Junctions are stored in a hash table of KEY_ROUND_MASK*KEY_ROUND_MASK
+   nanometer cells; to overcome rounding errors check all neighboring cells
+   as well and snap to an existing object in a neighbor. This assumes
+   no two distinct junctions will be closer than 2*KEY_ROUND_MASK.
+   This should check at most 4 cells. */
+pcb_j2n_junc_t *htjunc_get_smart(htjunc_t *juncs, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid)
+{
+	pcb_j2n_junc_t *j;
+	pcb_j2n_jkey_t key, lastk = {0,0}; /* 0;0 won't match if KEY_ROUND_MASK > 0 */
+	int dx, dy;
+
+	key.gid = gid;
+
+	for(dy = -1; dy <= +1; dy++) {
+		key.y = (y+dy) | KEY_ROUND_MASK;
+		if (key.y == lastk.y)
+			continue; /* don't check the same y that we last checked (+dy didn't step into the next cell) */
+		lastk.y = key.y;
+		lastk.x = 0; /* so dx==-1 won't think that was already checked */
+
+		for(dx = -1; dx <= +1; dx++) {
+			key.x = (x+dx) | KEY_ROUND_MASK;
+			if (key.x == lastk.x)
+				continue; /* don't check the same x that we last checked (+dx didn't step into the next cell) */
+			lastk.x = key.x;
+			j = htjunc_get(juncs, key);
+			if (j != NULL)
+				return j;
+		}
+	}
+	return NULL;
+}
 
 RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t *obj, rnd_coord_t x, rnd_coord_t y, rnd_layergrp_id_t gid, int set_junc_obj, rnd_coord_t copdia, rnd_coord_t clrgap)
 {
-	pcb_j2n_jkey_t key;
 	pcb_j2n_junc_t *j, *other;
 
-	key.x = x; key.y = y; key.gid = gid;
 
-	j = htjunc_get(&map->juncs, key);
+	j = htjunc_get_smart(&map->juncs, x, y, gid);
 	if (j != NULL) {
 		if (set_junc_obj) {
 			if (j->obj != NULL) {
@@ -121,7 +155,9 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 	}
 	else {
 		htjunc_entry_t *e;
+		pcb_j2n_jkey_t key;
 
+		key.x = x; key.y = y; key.gid = gid;
 		j = junc_alloc(map);
 		htjunc_insert(&map->juncs, key, j);
 
@@ -143,7 +179,7 @@ RND_INLINE pcb_j2n_junc_t *j2net_junc_add_obj(pcb_j2netmap_t *map, pcb_any_obj_t
 			j->obj = NULL;
 	}
 
-	rnd_trace("junc: %mm %mm %ld\n", x, y, gid);
+	rnd_trace("junc: %mm %mm %ld (%p)\n", x, y, gid, j);
 	return j2net_junc_bump_size(j, copdia, clrgap);
 }
 
