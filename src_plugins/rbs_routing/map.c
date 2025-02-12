@@ -107,7 +107,7 @@ RND_INLINE void make_point_from_pstk_shape(rbsr_map_t *rbs, pcb_pstk_t *ps, pcb_
 			xc = ps->x + rnd_round((double)xc/(double)shp->data.poly.len);
 			yc = ps->y + rnd_round((double)yc/(double)shp->data.poly.len);
 			cpt = grbs_point_new(&rbs->grbs, RBSR_R2G(xc), RBSR_R2G(yc), RBSR_R2G(copdia/2.0), RBSR_R2G(clr));
-			htpp_set(&rbs->term4incident, ps, pt);
+			htpp_set(&rbs->term4incident, ps, cpt);
 
 			for(n = 0; n < shp->data.poly.len; n++) {
 				x = ps->x + shp->data.poly.x[n];
