@@ -267,7 +267,15 @@ static int map_2nets_intermediate(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_
 			arc = (pcb_arc_t *)obj;
 			pt = rbsr_find_point_by_center(rbs, arc->X, arc->Y);
 			if (pt == NULL) {
-				rnd_message(RND_MSG_ERROR, "rbs map internal error: missing point for arc center at %$mm %$mm\n", arc->X, arc->Y);
+				/* An arc without a point in the center; it's either really just an arc
+				   out in the wilderness or it's curving around some non-padstack/non-terminal
+				   object (floating 2net) that has not yet been mapped. Create the
+				   point - if a loating 2net also needs it later it will update sizes
+				   of existing points. */
+				pt = grbs_point_new(&rbs->grbs, RBSR_R2G(arc->X), RBSR_R2G(arc->Y), 0, 0);
+			}
+			if (pt == NULL) {
+				rnd_message(RND_MSG_ERROR, "rbs map internal error: failed to create point for arc center at %$mm %$mm\n", arc->X, arc->Y);
 				return -64;
 			}
 
