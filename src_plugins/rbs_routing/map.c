@@ -180,12 +180,16 @@ static int map_2nets_incident(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_t *o
 {
 	grbs_point_t *pt;
 
-	if (obj == NULL)
+	if (obj == NULL) {
+		rnd_message(RND_MSG_ERROR, "rbs map internal error: null object (incident object)\n");
 		return -2;
+	}
 
 	pt = htpp_get(&rbs->term4incident, obj);
-	if (pt == NULL)
+	if (pt == NULL) {
+		rnd_message(RND_MSG_ERROR, "rbs map internal error: null object (incident point)\n");
 		return -4;
+	}
 
 	return map_2nets_mkincident(rbs, tn, pt, obj, prevarc, prevline);
 }
@@ -241,23 +245,31 @@ static int map_2nets_intermediate(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_
 
 	switch(obj->type) {
 		case PCB_OBJ_LINE:
-			if ((prev != NULL) && (prev->type == PCB_OBJ_LINE))
+			if ((prev != NULL) && (prev->type == PCB_OBJ_LINE)) {
+				rnd_message(RND_MSG_ERROR, "rbs map internal error: line-line in a 2net\n");
 				return -8;
+			}
 			*prevline = grbs_line_new(&rbs->grbs);
 			(*prevline)->user_data = obj;
 			htpp_set(&rbs->robj2grbs, obj, *prevline);
 			break;
 		case PCB_OBJ_ARC:
-			if ((prev != NULL) && (prev->type == PCB_OBJ_ARC))
+			if ((prev != NULL) && (prev->type == PCB_OBJ_ARC)) {
+				rnd_message(RND_MSG_ERROR, "rbs map internal error: arc-arc in a 2net\n");
 				return -16;
+			}
 
 			arc = (pcb_arc_t *)obj;
-			if (arc == NULL)
+			if (arc == NULL) {
+				rnd_message(RND_MSG_ERROR, "rbs map internal error: line-line in a 2net\n");
 				return -32;
+			}
 
 			pt = rbsr_find_point_by_center(rbs, arc->X, arc->Y);
-			if (pt == NULL)
+			if (pt == NULL) {
+				rnd_message(RND_MSG_ERROR, "rbs map internal error: missing point for arc center at %$mm %$mm\n", arc->X, arc->Y);
 				return -64;
+			}
 
 			sa = -(arc->StartAngle - 180.0) / RND_RAD_TO_DEG;
 			da = -(arc->Delta / RND_RAD_TO_DEG);
