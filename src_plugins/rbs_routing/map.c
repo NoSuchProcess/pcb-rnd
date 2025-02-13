@@ -243,6 +243,11 @@ static int map_2nets_intermediate(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_
 	pcb_arc_t *arc;
 	double r, da, sa;
 
+	if (obj == NULL) {
+		rnd_message(RND_MSG_ERROR, "rbs map internal error: NULL intermediate object in 2net\n");
+		return -32;
+	}
+
 	switch(obj->type) {
 		case PCB_OBJ_LINE:
 			if ((prev != NULL) && (prev->type == PCB_OBJ_LINE)) {
@@ -260,11 +265,6 @@ static int map_2nets_intermediate(rbsr_map_t *rbs, grbs_2net_t *tn, pcb_any_obj_
 			}
 
 			arc = (pcb_arc_t *)obj;
-			if (arc == NULL) {
-				rnd_message(RND_MSG_ERROR, "rbs map internal error: line-line in a 2net\n");
-				return -32;
-			}
-
 			pt = rbsr_find_point_by_center(rbs, arc->X, arc->Y);
 			if (pt == NULL) {
 				rnd_message(RND_MSG_ERROR, "rbs map internal error: missing point for arc center at %$mm %$mm\n", arc->X, arc->Y);
