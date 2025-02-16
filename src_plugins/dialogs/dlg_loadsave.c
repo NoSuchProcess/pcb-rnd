@@ -458,6 +458,7 @@ fgw_error_t pcb_act_Save(fgw_arg_t *res, int argc, fgw_arg_t *argv)
 		if (rnd_strcasecmp(sext, "none") == 0) list_ext = PCB_IOL_EXT_NONE;
 		else if (rnd_strcasecmp(sext, "board") == 0) list_ext = PCB_IOL_EXT_BOARD;
 		else if (rnd_strcasecmp(sext, "fp") == 0) list_ext = PCB_IOL_EXT_FP;
+		else if (rnd_strcasecmp(sext, "rf") == 0) list_ext = PCB_IOL_EXT_FP;
 		else RND_ACT_FAIL(Save);
 	}
 
