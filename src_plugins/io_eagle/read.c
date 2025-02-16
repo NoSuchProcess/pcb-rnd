@@ -338,7 +338,7 @@ static int eagle_read_layers_(read_state_t *st, pcb_data_t *data, trnode_t *subt
 			ly->active  = eagle_get_attrl(st, n, "active", -1);
 			ly->lid     = -1;
 			tmp_id = eagle_get_attrl(st, n, "number", -1);
-			if (tmp_id < 1 || tmp_id > 254) {
+			if (tmp_id < 1 || tmp_id > 255) {
 				rnd_message(RND_MSG_ERROR, "invalid layer definition layer number found: '%d', skipping\n", tmp_id);
 				return -1;
 			}
