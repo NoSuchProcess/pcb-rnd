@@ -6,18 +6,30 @@ Milestone D:
 	- buffer transformations
 		- copy
 		- rotate
-	- save buffer content
-	- save single footprint
-	- save footprint lib
-	- loading buffer content
-	- loading footprint to buffer
-		- what's really happening with the lib window (buffer, library searches)
-		- special casing: top/bottom view for placement does matter
-		- load file directly from the import menu
-	- using multiple buffers
+	- buffer content:
+		- save buffer content
+		- loading buffer content
+	<split>
+	- footprints:
+		- paste two different footprints from lib
+		- save single footprint
+		- save footprint lib
+			- single file in tEDAx (depends on file format)
+			- multifile
+		- loading footprint to buffer
+			- load file directly from the import menu
+			- explain what's really happening with the lib window (buffer, library searches)
+			- special casing: top/bottom view for placement does matter
+	<split>
+	- using multiple buffers 
+		- place two texts "two" and "three"
+		- copy to different buffers
+		- paste from different buffers
 	- buffer survives board switch
+		- new board, still can place "two and three"
 	- explain buffer layer bindings
 		- copy-paste retains side/layer; demo: smd + wire
+		- edit buffer layer bindings for changing the wire layer
 
 + D3: connectivity [2]
 	- preparation
