@@ -1958,11 +1958,12 @@ int io_eagle_read_pcb_xml(pcb_plug_io_t *ctx, pcb_board_t *pcb, const char *File
 	old_leni = pcb_create_being_lenient;
 	pcb_create_being_lenient = 1;
 	res = eagle_foreach_dispatch(&st, st.parser.calls->children(&st.parser, st.parser.root), disp, NULL, 0);
-	if (res == 0) {
-		pcb_undo_freeze_add();
-		pcb_data_mirror(pcb->Data, 0, PCB_TXM_COORD | PCB_TXM_ROT, 0, 0);
-		pcb_undo_unfreeze_add();
-	}
+
+	/* mirror the board to compensate for the different coord systems */
+	pcb_undo_freeze_add();
+	pcb_data_mirror(pcb->Data, 0, PCB_TXM_COORD | PCB_TXM_ROT, 0, 0);
+	pcb_undo_unfreeze_add();
+
 	pcb_create_being_lenient = old_leni;
 	pcb_board_normalize(pcb);
 	pcb_layer_colors_from_conf(pcb, 1);
