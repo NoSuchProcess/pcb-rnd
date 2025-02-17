@@ -27,6 +27,7 @@ Milestone D:
 		- paste from different buffers
 	- buffer survives board switch
 		- new board, still can place "two and three"
+	<split>
 	- explain buffer layer bindings
 		- copy-paste retains side/layer; demo: smd + wire
 		- edit buffer layer bindings for changing the wire layer
@@ -61,14 +62,14 @@ Milestone D:
 
 - D5: netlist window advanced [5]
 	- drawing new nets:
-		- place and name some subcircuits
+		- place and name 4 subcircuits
 		- open the netlist window
 		- select the line tool and the rat layer
 		- draw the rat
 		- show result in the netlist window
 	- show back annotation window
 	- close back annot window
-	- show rename
+	- show rename (in netlist window)
 	- create another net drawing rats
 	- merge selected net into another net by name
 	- change attrib
@@ -76,7 +77,9 @@ Milestone D:
 		- draw a connection
 		- click on claim by different methods
 		- enter name for the new net
-	- length calc; TODO: buggy, always thinks there's a junction
+	- length calc
+		- single click
+		- mark multiple nets and refresh
 
 - D6: advanced thermals [3]
 	TODO
