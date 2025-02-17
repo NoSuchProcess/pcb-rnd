@@ -82,7 +82,18 @@ Milestone D:
 		- mark multiple nets and refresh
 
 - D6: advanced thermals [3]
-	TODO
+	- thermal tool recap (left side)
+		- select layer
+		- select thermal tool
+		- click on via a few times
+		- shift-click to change style
+	- right click padstack edit
+		- (explain per instance)
+		- (explain table)
+		- go through each choice
+	- split layer right click padstack edit
+		- demonstrate different settings per layer
+		- demonstrate that no-shape is for the whole layer group
 
 
 === advanced: layer usage ===
