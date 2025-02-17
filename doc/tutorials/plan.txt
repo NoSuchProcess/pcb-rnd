@@ -2,7 +2,7 @@
 
 Milestone D:
 
-- D2: advanced buffer use [5]
++ D2: advanced buffer use [5]
 	- buffer transformations
 		- copy
 		- rotate
@@ -50,7 +50,7 @@ Milestone D:
 		- del the rat, {c f}
 
 
-- D4: netlist window basics [3]
++ D4: netlist window basics [3]
 	- open the window
 	- show how nets and pads are visually highlighted
 	- select/unslect
@@ -60,7 +60,7 @@ Milestone D:
 	- single net rat'ing
 	- ripup
 
-- D5: netlist window advanced [5]
++ D5: netlist window advanced [5]
 	- drawing new nets:
 		- place and name 4 subcircuits
 		- open the netlist window
@@ -81,7 +81,7 @@ Milestone D:
 		- single click
 		- mark multiple nets and refresh
 
-- D6: advanced thermals [3]
++ D6: advanced thermals [3]
 	- thermal tool recap (left side)
 		- select layer
 		- select thermal tool
