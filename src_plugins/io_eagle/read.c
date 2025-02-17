@@ -1283,6 +1283,8 @@ static int eagle_read_poly(read_state_t *st, trnode_t *subtree, void *obj, int t
 	pcb_poly_t *poly;
 	trnode_t *n;
 	int is_cutout;
+	rnd_coord_t lastx, lasty;
+	double curvang;
 
 	ly = eagle_layer_get(st, ln, loc, obj);
 	if (ly == NULL) {
@@ -1293,13 +1295,46 @@ static int eagle_read_poly(read_state_t *st, trnode_t *subtree, void *obj, int t
 	is_cutout = ((pour != NULL) && (strcmp(pour, "cutout") == 0));
 
 	poly = pcb_poly_new(ly, 0, pcb_flag_make(is_cutout ? PCB_FLAG_FOUND : PCB_FLAG_CLEARPOLY));
-TODO("{polyarc} need to check XML never defines a polygon outline with arcs or curves")
+TODO("{polyarc} hardwired approximation for now")
+
+	/* extract curve from the last segment - needed if the first edge is a curve */
+	for(n = CHILDREN(subtree); n != NULL; n = NEXT(n)) {
+		if (STRCMP(NODENAME(n), "vertex") == 0) {
+			curvang = eagle_get_attrd(st, n, "curve", 1000); /* curve angle of the next segment */
+			if (curvang != 1000) {
+				lastx = eagle_get_attrc(st, n, "x", 0);
+				lasty = eagle_get_attrc(st, n, "y", 0);
+			}
+		}
+	}
+
+
+	/* draw each edge */
 	for(n = CHILDREN(subtree); n != NULL; n = NEXT(n)) {
 		if (STRCMP(NODENAME(n), "vertex") == 0) {
 			rnd_coord_t x, y;
 			x = eagle_get_attrc(st, n, "x", 0);
 			y = eagle_get_attrc(st, n, "y", 0);
+
+			if (curvang != 1000) {
+				int n, steps;
+				rnd_coord_t cx, cy, ax, ay;
+				double r, sa, ang, angstep;
+
+				eagle_curve2arc(lastx, lasty, x, y, curvang, &cx, &cy, &r, &sa);
+
+				steps = r > RND_MM_TO_COORD(2) ? 10 : 4;
+				angstep = curvang/RND_RAD_TO_DEG/steps;
+				for(n = 0, ang = sa+angstep; n < steps; n++, ang += angstep) {
+					ax = cx + cos(ang)*r;
+					ay = cy + sin(ang)*r;
+					pcb_poly_point_new(poly, ax, ay);
+				}
+			}
+
 			pcb_poly_point_new(poly, x, y);
+			curvang = eagle_get_attrd(st, n, "curve", 1000); /* curve angle of the next segment */
+
 			switch (loc) {
 				case IN_SUBC:
 					break;
@@ -1309,6 +1344,8 @@ TODO("{polyarc} need to check XML never defines a polygon outline with arcs or c
 			}
 TODO("bin: need to check if binary format is sometimes using arcs or curves for polygn outlines")
 TODO("bin: can remove the following if dealt with in post processor for binary tree")
+			lastx = x;
+			lasty = y;
 		} else if (STRCMP(NODENAME(n), "wire") == 0) { /* binary format vertices it seems */
 			eagle_read_poly_corner(st, n, poly, "linetype_0_x1", "linetype_0_y1", loc);
 			eagle_read_poly_corner(st, n, poly, "linetype_0_x2", "linetype_0_y2", loc);
