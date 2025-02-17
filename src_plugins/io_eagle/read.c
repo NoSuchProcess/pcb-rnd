@@ -803,18 +803,10 @@ static int eagle_read_rect(read_state_t *st, trnode_t *subtree, void *obj, int t
 	return 0;
 }
 
-static int eagle_read_wire_curve(read_state_t *st, trnode_t *subtree, void *obj, eagle_loc_t loc, pcb_layer_t *ly, double curvang)
+static void eagle_curve2arc(rnd_coord_t x1, rnd_coord_t y1, rnd_coord_t x2, rnd_coord_t y2, double curvang, rnd_coord_t *out_cx, rnd_coord_t *out_cy, double *out_r, double *out_sa)
 {
-	pcb_arc_t *arc;
-	rnd_coord_t x1, y1, x2, y2, th, cx, cy;
+	rnd_coord_t cx, cy;
 	double sidex, sidey, sidelen, nx, ny, midx, midy, r, sa, da, dx, dy, sa2, curve;
-
-	x1 = eagle_get_attrc(st, subtree, "x1", -1);
-	y1 = eagle_get_attrc(st, subtree, "y1", -1);
-	x2 = eagle_get_attrc(st, subtree, "x2", -1);
-	y2 = eagle_get_attrc(st, subtree, "y2", -1);
-	th = eagle_get_attrc(st, subtree, "width", -1);
-	curve = eagle_get_attrd(st, subtree, "curve", -1);
 
 	midx = (x2 + x1) / 2.0;
 	midy = (y2 + y1) / 2.0;
@@ -831,9 +823,31 @@ static int eagle_read_wire_curve(read_state_t *st, trnode_t *subtree, void *obj,
 	dx = x1 - cx;
 	dy = y1 - cy;
 	r = sqrt(dx * dx + dy * dy);
-	sa = 180.0 - atan2(y1 - cy, x1 - cx) * RND_RAD_TO_DEG;
+	sa = atan2(y1 - cy, x1 - cx);
 /*	ea = 180.0 - atan2(y2 - cy, x2 - cx) * RND_RAD_TO_DEG;*/
 
+	*out_cx = cx;
+	*out_cy = cy;
+	*out_r = r;
+	*out_sa = sa;
+}
+
+static int eagle_read_wire_curve(read_state_t *st, trnode_t *subtree, void *obj, eagle_loc_t loc, pcb_layer_t *ly, double curvang)
+{
+	pcb_arc_t *arc;
+	rnd_coord_t x1, y1, x2, y2, th, cx, cy;
+	double r, sa, da, dx, dy, sa2, curve;
+
+	x1 = eagle_get_attrc(st, subtree, "x1", -1);
+	y1 = eagle_get_attrc(st, subtree, "y1", -1);
+	x2 = eagle_get_attrc(st, subtree, "x2", -1);
+	y2 = eagle_get_attrc(st, subtree, "y2", -1);
+	th = eagle_get_attrc(st, subtree, "width", -1);
+	curve = eagle_get_attrd(st, subtree, "curve", -1);
+
+	eagle_curve2arc(x1, y1, x2, y2, curvang, &cx, &cy, &r, &sa);
+
+	sa = 180.0 - sa * RND_RAD_TO_DEG;
 	da = -curve;
 
 /*	rnd_trace("  r=%mm %f %f -> %f\n", (rnd_coord_t)r, sa, ea, da);*/
