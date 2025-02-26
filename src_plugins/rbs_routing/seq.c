@@ -70,6 +70,25 @@ int rbsr_seq_begin_at(rbsr_seq_t *rbsq, pcb_board_t *pcb, rnd_layer_id_t lid, rn
 	return 0;
 }
 
+void seq_coll_arc_cb(grbs_t *grbs, grbs_2net_t *tn, grbs_2net_t *coll_tn, grbs_arc_t *coll_arc)
+{
+/*	rbsr_seq_t *rbsq = grbs->user_data;*/
+	coll_arc->RBSR_COLL_FLAG = 1;
+}
+
+void seq_coll_line_cb(grbs_t *grbs, grbs_2net_t *tn, grbs_2net_t *coll_tn, grbs_line_t *coll_line)
+{
+/*	rbsr_seq_t *rbsq = grbs->user_data;*/
+	coll_line->RBSR_COLL_FLAG = 1;
+}
+
+void seq_coll_pt_cb(grbs_t *grbs, grbs_2net_t *tn, grbs_point_t *coll_pt)
+{
+/*	rbsr_seq_t *rbsq = grbs->user_data;*/
+	coll_pt->RBSR_COLL_FLAG = 1;
+}
+
+
 RND_INLINE int rbsr_seq_redraw(rbsr_seq_t *rbsq)
 {
 	grbs_t *grbs = &rbsq->map.grbs;
@@ -96,11 +115,21 @@ RND_INLINE int rbsr_seq_redraw(rbsr_seq_t *rbsq)
 	}
 
 	if (!broken && (rbsq->consider.dir != RBS_ADIR_invalid)) {
+		grbs->coll_report_arc_cb = seq_coll_arc_cb;
+		grbs->coll_report_line_cb = seq_coll_line_cb;
+		grbs->coll_report_pt_cb = seq_coll_pt_cb;
+		grbs->user_data = rbsq;
+
 		cons = grbs_path_next(grbs, rbsq->tn, last, rbsq->consider.pt, rbsq->consider.dir);
 		if (cons != NULL)
 			curr = cons;
 		else
 			res = -1;
+
+		grbs->coll_report_arc_cb = NULL;
+		grbs->coll_report_line_cb = NULL;
+		grbs->coll_report_pt_cb = NULL;
+		grbs->user_data = NULL;
 
 		rnd_trace(" cons=%p\n", cons);
 	}

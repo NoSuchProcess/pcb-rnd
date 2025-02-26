@@ -37,6 +37,7 @@ typedef struct rbsr_map_s {
 /* line and arc flags */
 #define RBSR_WIREFRAME_FLAG user_flg1
 #define RBSR_WIREFRAME_COPIED_BACK user_flg2
+#define RBSR_COLL_FLAG user_flg3
 
 int rbsr_map_pcb(rbsr_map_t *dst, pcb_board_t *pcb, rnd_layer_id_t lid);
 void rbsr_map_uninit(rbsr_map_t *dst);

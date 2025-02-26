@@ -524,17 +524,27 @@ RND_INLINE int map_2nets(rbsr_map_t *rbs)
 }
 
 
+static rnd_hid_gc_t collGC;
+
 grbs_rtree_dir_t draw_point(void *cl, void *obj, const grbs_rtree_box_t *box)
 {
 	grbs_point_t *pt = obj;
 /*	pcb_draw_info_t *info = cl;*/
 	rnd_coord_t x = RBSR_G2R(pt->x), y = RBSR_G2R(pt->y);
 
-	rnd_hid_set_line_width(pcb_draw_out.fgGC, RBSR_G2R(pt->copper*2.0));
-	rnd_render->draw_line(pcb_draw_out.fgGC, x, y, x, y);
+	if (pt->RBSR_COLL_FLAG) {
+		rnd_coord_t r = RBSR_G2R(pt->copper);
+		rnd_hid_set_line_width(collGC, -2);
+		rnd_render->draw_arc(collGC, x, y, r, r, 0, 360);
+	}
+	else {
+		rnd_hid_set_line_width(pcb_draw_out.fgGC, RBSR_G2R(pt->copper*2.0));
+		rnd_render->draw_line(pcb_draw_out.fgGC, x, y, x, y);
+	}
 
 	rnd_hid_set_line_width(pcb_draw_out.fgGC, 1);
 	pcb_draw_wireframe_line(pcb_draw_out.fgGC, x, y, x, y, RBSR_G2R(pt->copper*2.0+pt->clearance*2.0), 0);
+
 
 	return rnd_RTREE_DIR_FOUND_CONT;
 }
@@ -555,13 +565,17 @@ grbs_rtree_dir_t draw_line(void *cl, void *obj, const grbs_rtree_box_t *box)
 		clearance = tn->clearance;
 	}
 
-	if (!line->RBSR_WIREFRAME_FLAG) {
+
+	if (line->RBSR_COLL_FLAG) {
+		rnd_hid_set_line_width(collGC, -2);
+		pcb_draw_wireframe_line(collGC, x1, y1, x2, y2, RBSR_G2R(copper*2), -1);
+	}
+	else if (!line->RBSR_WIREFRAME_FLAG && !line->RBSR_COLL_FLAG) {
 		rnd_hid_set_line_width(pcb_draw_out.fgGC, RBSR_G2R(copper*2));
 		rnd_render->draw_line(pcb_draw_out.fgGC, x1, y1, x2, y2);
 	}
 
 	rnd_hid_set_line_width(pcb_draw_out.fgGC, 1);
-
 	if (line->RBSR_WIREFRAME_FLAG)
 		pcb_draw_wireframe_line(pcb_draw_out.fgGC, x1, y1, x2, y2, RBSR_G2R(copper*2), -1);
 	else
@@ -588,16 +602,20 @@ grbs_rtree_dir_t draw_arc(void *cl, void *obj, const grbs_rtree_box_t *box)
 	sa = 180.0 - (arc->sa * RND_RAD_TO_DEG);
 	da = - (arc->da * RND_RAD_TO_DEG);
 
-	if (!arc->RBSR_WIREFRAME_FLAG) {
+	tmparc.X = cx; tmparc.Y = cy;
+	tmparc.Width = tmparc.Height = r;
+	tmparc.StartAngle = sa; tmparc.Delta = da;
+
+	if (arc->RBSR_COLL_FLAG) {
+		rnd_hid_set_line_width(collGC, -2);
+		pcb_draw_wireframe_arc_(collGC, &tmparc, RBSR_G2R(copper*2), 0);
+	}
+	else if (!arc->RBSR_WIREFRAME_FLAG) {
 		rnd_hid_set_line_width(pcb_draw_out.fgGC, RBSR_G2R(copper*2));
 		rnd_render->draw_arc(pcb_draw_out.fgGC, cx, cy, r, r, sa, da);
 	}
 
 	rnd_hid_set_line_width(pcb_draw_out.fgGC, 1);
-
-	tmparc.X = cx; tmparc.Y = cy;
-	tmparc.Width = tmparc.Height = r;
-	tmparc.StartAngle = sa; tmparc.Delta = da;
 
 	if (arc->RBSR_WIREFRAME_FLAG)
 		pcb_draw_wireframe_arc_(pcb_draw_out.fgGC, &tmparc, RBSR_G2R(copper*2), 0);
@@ -624,11 +642,16 @@ static void rbsr_plugin_draw(pcb_draw_info_t *info, const pcb_layer_t *Layer)
 	gbox.x2 = RBSR_R2G(info->drawn_area->X2);
 	gbox.y2 = RBSR_R2G(info->drawn_area->Y2);
 
+	collGC = rnd_hid_make_gc();
+	rnd_hid_set_line_cap(collGC, rnd_cap_round);
+	rnd_render->set_color(collGC, rnd_color_red);
+
 	rnd_render->set_color(pcb_draw_out.fgGC, &Layer->meta.real.color);
 
 	grbs_rtree_search_any(&rbs->grbs.point_tree, &gbox, NULL, draw_point, info, NULL);
 	grbs_rtree_search_any(&rbs->grbs.line_tree, &gbox, NULL, draw_line, info, NULL);
 	grbs_rtree_search_any(&rbs->grbs.arc_tree, &gbox, NULL, draw_arc, info, NULL);
+	rnd_hid_destroy_gc(collGC);
 }
 
 static void setup_ui_layer(rbsr_map_t *rbs)
